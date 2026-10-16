@@ -1,6 +1,6 @@
 """Vérifie en quelques secondes que chaque source répond depuis la machine actuelle."""
 
-from fraser.sources.http import client
+from fraser.sources.http import client, obtenir
 
 TESTS = {
     "Hugging Face": "https://huggingface.co/api/models?limit=1",
@@ -11,11 +11,11 @@ TESTS = {
 
 def verifier_sources() -> dict[str, str]:
     resultats = {}
-    with client(timeout=20) as c:
+    with client(timeout=60) as c:  # arXiv met parfois 30 s à répondre
         for nom, url in TESTS.items():
             try:
-                r = c.get(url)
-                resultats[nom] = "OK" if r.status_code == 200 else f"HTTP {r.status_code}"
+                obtenir(c, url, pause_s=3.0)
+                resultats[nom] = "OK"
             except Exception as erreur:  # noqa: BLE001
                 resultats[nom] = type(erreur).__name__
     return resultats

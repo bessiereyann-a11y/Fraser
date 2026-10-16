@@ -7,16 +7,14 @@ Seuls `likes` est cumulatif. D'où l'intérêt de photographier chaque jour.
 
 from datetime import date
 
-from fraser.sources.http import client
+from fraser.sources.http import client, obtenir
 
 URL = "https://huggingface.co/api/models"
 
 
 def _liste(tri: str, limite: int) -> list[dict]:
     with client() as c:
-        r = c.get(URL, params={"sort": tri, "direction": -1, "limit": limite})
-        r.raise_for_status()
-        return r.json()
+        return obtenir(c, URL, {"sort": tri, "direction": -1, "limit": limite}).json()
 
 
 def recuperer(nb_tendance: int, nb_telechargements: int) -> dict[str, list[dict]]:

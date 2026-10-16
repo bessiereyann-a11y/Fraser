@@ -8,7 +8,7 @@ Fraser montre **qui mène la révolution IA cette semaine** : les modèles open 
 
 ```bash
 uv sync                  # installe les dépendances
-uv run pytest            # 14 tests, tout doit être vert
+uv run pytest            # 17 tests, tout doit être vert
 uv run fraser verifier   # teste l'accès aux sources depuis ta machine
 git pull                 # récupère les photos prises chaque nuit par GitHub
 uv run fraser podium     # les classements de la course

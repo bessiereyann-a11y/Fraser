@@ -7,7 +7,7 @@ Sans jeton : 10 recherches par minute. Avec jeton (GITHUB_TOKEN) : 30 par minute
 import time
 from datetime import date, timedelta
 
-from fraser.sources.http import client
+from fraser.sources.http import client, obtenir
 
 URL = "https://api.github.com/search/repositories"
 
@@ -29,9 +29,8 @@ def recuperer(requetes_: dict[str, str], jeton: str = "", pause_s: float = 2.5) 
     resultats = {}
     with client(entetes=entetes) as c:
         for nom, q in requetes_.items():
-            r = c.get(URL, params={"q": q, "sort": "stars", "order": "desc", "per_page": 100})
-            r.raise_for_status()
-            resultats[nom] = r.json()
+            params = {"q": q, "sort": "stars", "order": "desc", "per_page": 100}
+            resultats[nom] = obtenir(c, URL, params).json()
             time.sleep(pause_s)
     return resultats
 

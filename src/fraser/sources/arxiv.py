@@ -9,7 +9,7 @@ import time
 import xml.etree.ElementTree as ET
 from datetime import date
 
-from fraser.sources.http import client
+from fraser.sources.http import client, obtenir
 
 URL = "https://export.arxiv.org/api/query"
 NS = {
@@ -32,9 +32,10 @@ def recuperer(categories: list[str], jour_soumission: date, pause_s: float = 3.0
     debut, total = 0, None
     with client(timeout=120) as c:
         while total is None or debut < total:
-            r = c.get(
+            r = obtenir(
+                c,
                 URL,
-                params={
+                {
                     "search_query": requete(categories, jour_soumission),
                     "start": debut,
                     "max_results": PAR_PAGE,
@@ -42,7 +43,6 @@ def recuperer(categories: list[str], jour_soumission: date, pause_s: float = 3.0
                     "sortOrder": "ascending",
                 },
             )
-            r.raise_for_status()
             pages.append(r.text)
             total = nombre_total(r.text)
             debut += PAR_PAGE
