@@ -1,0 +1,14 @@
+{
+  "huggingface": {
+    "nb_tendance": 500,
+    "nb_telechargements": 1000
+  },
+  "arxiv": {
+    "categories": ["cs.AI", "cs.LG", "cs.CL", "cs.CV"],
+    "decalage_jours": 2
+  },
+  "github": {
+    "sujets": ["llm", "generative-ai", "ai-agents", "machine-learning", "deep-learning"],
+    "fenetre_nouveaux_jours": 30
+  }
+}

@@ -1,0 +1,107 @@
+"""Le cerveau de la phase 0 : les classements de la course, sans aucune interface.
+
+Toutes les fonctions prennent une connexion DuckDB et renvoient des données simples.
+La ligne de commande, puis Streamlit, ne font que les afficher.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+
+import duckdb
+
+
+@dataclass(frozen=True)
+class Progression:
+    nom: str
+    depuis: date
+    jusqu_a: date
+    valeur_debut: int
+    valeur_fin: int
+
+    @property
+    def gain(self) -> int:
+        return self.valeur_fin - self.valeur_debut
+
+
+def podium_modeles(con: duckdb.DuckDBPyConnection, n: int = 10) -> list[tuple]:
+    """Les modèles les plus en vogue sur Hugging Face dans la dernière photo."""
+    return con.execute(
+        """
+        SELECT modele, tache, score_tendance, telechargements_30j, likes
+        FROM hf_dernier_jour
+        WHERE rang_tendance IS NOT NULL
+        ORDER BY rang_tendance
+        LIMIT ?
+        """,
+        [n],
+    ).fetchall()
+
+
+def labos(con: duckdb.DuckDBPyConnection, n: int = 10) -> list[tuple]:
+    """Les labos dont les modèles sont les plus téléchargés (30 derniers jours)."""
+    return con.execute(
+        "SELECT auteur, nb_modeles, telechargements_30j FROM hf_labos "
+        "ORDER BY telechargements_30j DESC NULLS LAST LIMIT ?",
+        [n],
+    ).fetchall()
+
+
+# Mesures cumulatives suivies dans le temps : nom -> (table, clé, colonne)
+MESURES = {
+    "likes": ("hf_modeles", "modele", "likes"),
+    "etoiles": ("github_depots", "depot", "etoiles"),
+}
+
+
+def progression(
+    con: duckdb.DuckDBPyConnection, mesure: str, jours: int = 7, n: int = 10
+) -> list[Progression]:
+    """Le gain d'une mesure cumulative (likes, étoiles) entre une photo de référence et la dernière.
+
+    La référence est la photo la plus récente datant d'au moins `jours` jours avant la dernière ;
+    s'il n'y en a pas encore (historique trop court), on prend la plus ancienne disponible.
+    """
+    table, cle, colonne = MESURES[mesure]
+    lignes = con.execute(
+        f"""
+        WITH bornes AS (
+            SELECT
+                max(jour) AS fin,
+                coalesce(
+                    max(jour) FILTER (WHERE jour <= (SELECT max(jour) FROM {table}) - ?::INTEGER),
+                    min(jour)
+                ) AS debut
+            FROM {table}
+        ),
+        debut AS (SELECT {cle}, max({colonne}) AS v FROM {table}, bornes
+                  WHERE jour = bornes.debut GROUP BY {cle}),
+        fin AS (SELECT {cle}, max({colonne}) AS v FROM {table}, bornes
+                WHERE jour = bornes.fin GROUP BY {cle})
+        SELECT fin.{cle}, bornes.debut, bornes.fin, debut.v, fin.v
+        FROM fin JOIN debut USING ({cle}), bornes
+        WHERE bornes.debut < bornes.fin
+        ORDER BY fin.v - debut.v DESC
+        LIMIT ?
+        """,
+        [jours, n],
+    ).fetchall()
+    return [Progression(*ligne) for ligne in lignes]
+
+
+def volume_arxiv(con: duckdb.DuckDBPyConnection) -> list[tuple]:
+    """Le nombre d'articles IA par jour de soumission, toutes catégories et par catégorie."""
+    return con.execute(
+        """
+        SELECT jour_soumission, categorie_principale, nb_articles
+        FROM arxiv_par_jour
+        ORDER BY jour_soumission DESC, nb_articles DESC
+        """
+    ).fetchall()
+
+
+def jours_photographies(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    """Combien de jours d'historique on a déjà pour chaque source."""
+    return {
+        t: con.execute(f"SELECT count(DISTINCT jour) FROM {t}").fetchone()[0]
+        for t in ("hf_modeles", "arxiv_articles", "github_depots")
+    }

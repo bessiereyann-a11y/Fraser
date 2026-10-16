@@ -1,0 +1,40 @@
+# La photo quotidienne : chaque nuit, GitHub lance la collecte et enregistre les photos dans le dépôt.
+name: Collecte quotidienne
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # 4 h 17 UTC chaque jour (6 h 17 à Paris en été)
+  workflow_dispatch: # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: write # pour enregistrer les photos dans le dépôt
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+jobs:
+  collecte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Photo du jour
+        id: photo
+        run: uv run fraser collecter
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enregistrer les photos (même si une source est en panne)
+        if: always()
+        run: |
+          git config user.name "fraser-collecte"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add donnees/photos
+          if git diff --cached --quiet; then
+            echo "Aucune nouvelle photo."
+          else
+            git commit -m "Photo du $(date -u +%F)"
+            git push
+          fi

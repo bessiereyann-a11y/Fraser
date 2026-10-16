@@ -1,0 +1,4 @@
+[
+  {"_id": "a1", "id": "deepseek-ai/DeepSeek-V4", "likes": 3200, "trendingScore": 910, "private": false, "downloads": 450000, "tags": ["transformers"], "pipeline_tag": "text-generation", "library_name": "transformers", "createdAt": "2026-10-01T08:00:00.000Z", "modelId": "deepseek-ai/DeepSeek-V4"},
+  {"_id": "a2", "id": "mistralai/Mistral-Small-4", "likes": 800, "trendingScore": 420, "private": false, "downloads": 120000, "tags": [], "pipeline_tag": "text-generation", "library_name": "vllm", "createdAt": "2026-09-20T10:00:00.000Z", "modelId": "mistralai/Mistral-Small-4"}
+]

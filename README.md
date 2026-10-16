@@ -1,3 +1,63 @@
-# Fraser
+# Fraser : la course à l'IA en direct
 
-La course à l'IA en direct.
+Fraser montre **qui mène la révolution IA cette semaine** : les modèles open source qui montent en flèche, les labos qui dominent, les projets qui explosent sur GitHub, et le rythme des publications scientifiques.
+
+> Phase 0 (octobre 2026) : collecte automatique chaque nuit et premiers classements en ligne de commande. Les pays, les labos des articles et l'emploi IA en France arrivent en phase 1, le brief du lundi écrit par l'IA en phase 2.
+
+## Démarrage
+
+```bash
+uv sync                  # installe les dépendances
+uv run pytest            # 14 tests, tout doit être vert
+uv run fraser verifier   # teste l'accès aux sources depuis ta machine
+git pull                 # récupère les photos prises chaque nuit par GitHub
+uv run fraser podium     # les classements de la course
+uv run fraser sql "SELECT tache, count(*) FROM hf_dernier_jour GROUP BY tache ORDER BY 2 DESC"
+```
+
+`uv run fraser collecter` prend une photo à la main (inutile au quotidien : GitHub le fait chaque nuit).
+
+## L'idée clé : on construit l'historique
+
+Les API ne donnent que l'état **d'aujourd'hui**. Sur Hugging Face, par exemple, les téléchargements sont un total sur les 30 derniers jours : impossible de savoir ce qu'ils étaient il y a un mois. Fraser prend donc une **photo** de chaque source tous les jours et la garde dans `donnees/photos/` :
+
+```
+donnees/photos/huggingface/2026-10-17.jsonl.gz
+donnees/photos/arxiv/2026-10-17.jsonl.gz
+donnees/photos/github/2026-10-17.jsonl.gz
+```
+
+Plus la collecte tourne longtemps, plus les tendances deviennent riches. DuckDB lit ces fichiers directement : il n'y a pas de base à reconstruire.
+
+## Les sources
+
+| Source | Ce qu'on photographie | Table SQL |
+|---|---|---|
+| [Hugging Face Hub](https://huggingface.co/models) | Les 500 modèles en tendance et les 1 000 plus téléchargés | `hf_modeles` |
+| [arXiv](https://arxiv.org) | Tous les articles soumis en IA (cs.AI, cs.LG, cs.CL, cs.CV), au jour J-2 | `arxiv_articles` |
+| [GitHub](https://github.com/topics/llm) | Les 100 projets les plus étoilés et les 100 nouveaux de chaque sujet IA | `github_depots` |
+
+Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md).
+
+## Architecture
+
+```
+config/sources.json      ce qu'on collecte
+src/fraser/
+  sources/               un fichier par API : récupérer (réseau) puis normaliser (sans réseau)
+  photos.py              écrire et lire les photos quotidiennes
+  collecte.py            la photo du jour ; une source en panne ne bloque pas les autres
+  storage/               DuckDB : les tables et vues SQL au-dessus des photos
+  core/                  le cerveau : les classements, sans aucune interface
+  cli.py                 la ligne de commande (première interface)
+.github/workflows/       la collecte de chaque nuit et les tests automatiques
+tests/                   tests sans réseau, sur de vraies formes de réponses d'API
+docs/                    dictionnaire de données et exercices
+```
+
+Règle d'or : toute l'intelligence vit dans `core/`. La ligne de commande, puis Streamlit, puis le site et l'app ne sont que des écrans branchés dessus.
+
+## Automatisation
+
+- **Collecte quotidienne** (`.github/workflows/collecte.yml`) : chaque nuit à 4 h 17 UTC, GitHub lance `fraser collecter` et enregistre les photos dans le dépôt. Lancement manuel possible depuis l'onglet *Actions* → *Collecte quotidienne* → *Run workflow*.
+- **Tests** (`.github/workflows/tests.yml`) : à chaque modification, lint, tests et une vraie collecte d'essai.

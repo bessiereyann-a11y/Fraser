@@ -1,0 +1,81 @@
+"""Base DuckDB : des vues SQL directement posées sur les photos quotidiennes.
+
+Pas de fichier de base à reconstruire : DuckDB lit les .jsonl.gz à la volée.
+Une source sans aucune photo donne une table vide (même colonnes), pour que le SQL marche toujours.
+"""
+
+from pathlib import Path
+
+import duckdb
+
+DOSSIER_SQL = Path(__file__).parent / "sql"
+
+# Nom de la table SQL -> (dossier de photos, colonnes et types)
+TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "hf_modeles": (
+        "huggingface",
+        {
+            "jour": "DATE",
+            "modele": "VARCHAR",
+            "auteur": "VARCHAR",
+            "telechargements_30j": "BIGINT",
+            "likes": "BIGINT",
+            "score_tendance": "DOUBLE",
+            "tache": "VARCHAR",
+            "bibliotheque": "VARCHAR",
+            "cree_le": "TIMESTAMPTZ",
+            "rang_tendance": "INTEGER",
+            "rang_telechargements": "INTEGER",
+        },
+    ),
+    "arxiv_articles": (
+        "arxiv",
+        {
+            "jour": "DATE",
+            "jour_soumission": "DATE",
+            "arxiv_id": "VARCHAR",
+            "titre": "VARCHAR",
+            "publie_le": "TIMESTAMPTZ",
+            "categorie_principale": "VARCHAR",
+            "categories": "VARCHAR[]",
+            "nb_auteurs": "INTEGER",
+        },
+    ),
+    "github_depots": (
+        "github",
+        {
+            "jour": "DATE",
+            "depot": "VARCHAR",
+            "proprietaire": "VARCHAR",
+            "etoiles": "BIGINT",
+            "forks": "BIGINT",
+            "langage": "VARCHAR",
+            "cree_le": "TIMESTAMPTZ",
+            "sujets": "VARCHAR[]",
+            "description": "VARCHAR",
+            "requetes": "VARCHAR[]",
+        },
+    ),
+}
+
+
+def _sql_colonnes(colonnes: dict[str, str]) -> str:
+    return "{" + ", ".join(f"'{nom}': '{type_}'" for nom, type_ in colonnes.items()) + "}"
+
+
+def connecter(dossier_photos: Path) -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect()  # en mémoire : les données restent dans les photos
+    for table, (source, colonnes) in TABLES.items():
+        fichiers = sorted((dossier_photos / source).glob("*.jsonl.gz"))
+        if fichiers:
+            liste = ", ".join(f"'{f.as_posix()}'" for f in fichiers)
+            con.execute(
+                f"CREATE VIEW {table} AS SELECT * FROM read_json([{liste}], "
+                f"format = 'newline_delimited', columns = {_sql_colonnes(colonnes)})"
+            )
+        else:
+            definition = ", ".join(f"{nom} {type_}" for nom, type_ in colonnes.items())
+            con.execute(f"CREATE TABLE {table} ({definition})")
+    for script in sorted(DOSSIER_SQL.glob("*.sql")):
+        con.execute(script.read_text(encoding="utf-8"))
+    return con
