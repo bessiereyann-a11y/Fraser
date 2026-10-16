@@ -22,7 +22,7 @@ Avec `uv run fraser sql "..."` :
 2. Quelles sont les 10 tâches (`tache`) les plus représentées parmi les modèles en tendance ?
 3. Quelle bibliothèque domine parmi les 100 modèles les plus téléchargés ?
 4. Combien de modèles en tendance ont été créés il y a moins de 30 jours ? Qu'est-ce que ça dit de la vitesse de la course ?
-5. Combien d'articles arXiv par catégorie principale ? Combien d'articles ont **plusieurs** catégories IA ?
+5. Combien de nouveaux articles arXiv par catégorie ? Combien d'articles ont **plusieurs** catégories IA ? Pourquoi la somme par catégorie dépasse-t-elle le nombre d'articles ?
 6. Quel langage domine parmi les projets GitHub « nouveaux » ? (indice : `list_contains(requetes, ...)` ou `unnest(requetes)`)
 
 ## 3. Chasser les pièges (1 h)

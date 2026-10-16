@@ -34,7 +34,12 @@ def test_progression_historique_trop_court_prend_la_plus_ancienne(con):
 
 
 def test_volume_arxiv(con):
-    assert sorted((cat, n) for _j, cat, n in c.volume_arxiv(con)) == [("cs.AI", 1), ("cs.CV", 1)]
+    # la nouvelle version (« replace ») ne compte pas ; cs.DB compte via l'article multi-catégories
+    assert sorted((cat, n) for _j, cat, n in c.volume_arxiv(con)) == [
+        ("cs.AI", 1),
+        ("cs.CV", 1),
+        ("cs.DB", 1),
+    ]
 
 
 def test_base_vide_ne_plante_pas(tmp_path):

@@ -8,7 +8,7 @@ Fraser montre **qui mène la révolution IA cette semaine** : les modèles open 
 
 ```bash
 uv sync                  # installe les dépendances
-uv run pytest            # 17 tests, tout doit être vert
+uv run pytest            # 19 tests, tout doit être vert
 uv run fraser verifier   # teste l'accès aux sources depuis ta machine
 git pull                 # récupère les photos prises chaque nuit par GitHub
 uv run fraser podium     # les classements de la course
@@ -34,7 +34,7 @@ Plus la collecte tourne longtemps, plus les tendances deviennent riches. DuckDB 
 | Source | Ce qu'on photographie | Table SQL |
 |---|---|---|
 | [Hugging Face Hub](https://huggingface.co/models) | Les 500 modèles en tendance et les 1 000 plus téléchargés | `hf_modeles` |
-| [arXiv](https://arxiv.org) | Tous les articles soumis en IA (cs.AI, cs.LG, cs.CL, cs.CV), au jour J-2 | `arxiv_articles` |
+| [arXiv](https://arxiv.org) | Tous les articles annoncés du jour en IA (cs.AI, cs.LG, cs.CL, cs.CV), via le flux RSS | `arxiv_articles` |
 | [GitHub](https://github.com/topics/llm) | Les 100 projets les plus étoilés et les 100 nouveaux de chaque sujet IA | `github_depots` |
 
 Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md).

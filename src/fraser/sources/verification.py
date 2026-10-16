@@ -1,10 +1,10 @@
-"""Vérifie en quelques secondes que chaque source répond depuis la machine actuelle."""
+"""Vérifie que chaque source répond depuis la machine actuelle."""
 
 from fraser.sources.http import client, obtenir
 
 TESTS = {
     "Hugging Face": "https://huggingface.co/api/models?limit=1",
-    "arXiv": "https://export.arxiv.org/api/query?search_query=cat:cs.AI&max_results=1",
+    "arXiv": "https://rss.arxiv.org/rss/cs.AI",
     "GitHub": "https://api.github.com/search/repositories?q=topic:llm&per_page=1",
 }
 

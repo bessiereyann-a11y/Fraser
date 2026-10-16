@@ -15,21 +15,25 @@ def test_huggingface_fusionne_les_deux_classements(brut_hf):
     assert lignes["gpt2"]["rang_tendance"] is None
 
 
-def test_arxiv_lit_le_format_atom():
-    xml = exemple("arxiv_page.xml")
-    assert arxiv.nombre_total(xml) == 2
-    articles = arxiv.normaliser([xml, xml], J2, date(2026, 10, 14))  # page en double : dédoublonnée
-    assert len(articles) == 2
-    a = next(x for x in articles if x["arxiv_id"] == "2610.11111")
+def test_arxiv_lit_le_flux_rss():
+    articles = {a["arxiv_id"]: a for a in arxiv.normaliser(exemple("arxiv_rss.xml"), J2)}
+    assert set(articles) == {"2610.11111", "2610.22222", "2501.00001"}
+    a = articles["2610.11111"]
     assert a["titre"] == "Agents that Check Their Own SQL"
-    assert a["categorie_principale"] == "cs.AI"
+    assert a["jour_annonce"] == "2026-10-15"
+    assert a["type_annonce"] == "new"
     assert a["categories"] == ["cs.AI", "cs.DB"]
     assert a["nb_auteurs"] == 2
+    assert articles["2501.00001"]["type_annonce"] == "replace"
 
 
-def test_arxiv_requete_par_jour():
-    q = arxiv.requete(["cs.AI", "cs.LG"], date(2026, 10, 14))
-    assert q == "(cat:cs.AI OR cat:cs.LG) AND submittedDate:[202610140000 TO 202610142359]"
+def test_arxiv_flux_vide_le_week_end():
+    vide = '<?xml version="1.0"?><rss version="2.0"><channel><title>t</title></channel></rss>'
+    assert arxiv.normaliser(vide, J2) == []
+
+
+def test_arxiv_un_seul_flux_pour_toutes_les_categories():
+    assert arxiv.url(["cs.AI", "cs.LG"]) == "https://rss.arxiv.org/rss/cs.AI+cs.LG"
 
 
 def test_github_un_depot_trouve_deux_fois_reste_unique():

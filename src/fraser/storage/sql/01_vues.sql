@@ -17,15 +17,18 @@ FROM hf_dernier_jour
 WHERE auteur IS NOT NULL
 GROUP BY auteur;
 
--- Le nombre d'articles IA soumis chaque jour, par catégorie principale.
--- Piège : un article peut être photographié deux fois si la collecte est relancée ; on dédoublonne.
+-- Le nombre de nouveaux articles IA annoncés chaque jour, par catégorie.
+-- On garde « new » (nouvel article) et « cross » (article d'un autre domaine classé aussi en IA) ;
+-- « replace » est une nouvelle version d'un article déjà paru : ce n'est pas une nouveauté.
+-- Piège : un article a plusieurs catégories, il compte donc dans chacune d'elles.
 CREATE VIEW arxiv_par_jour AS
 SELECT
-    jour_soumission,
-    categorie_principale,
+    jour_annonce,
+    categorie,
     count(DISTINCT arxiv_id) AS nb_articles
-FROM arxiv_articles
-GROUP BY jour_soumission, categorie_principale;
+FROM (SELECT jour_annonce, arxiv_id, unnest(categories) AS categorie
+      FROM arxiv_articles WHERE type_annonce IN ('new', 'cross'))
+GROUP BY jour_annonce, categorie;
 
 -- La photo GitHub la plus récente
 CREATE VIEW github_dernier_jour AS

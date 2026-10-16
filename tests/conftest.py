@@ -50,10 +50,7 @@ def dossier(tmp_path, brut_hf, brut_github):
         [dict(l, jour=J1.isoformat(), etoiles=l["etoiles"] - gains[l["depot"]]) for l in lignes_gh],
     )
 
-    soumission = date(2026, 10, 14)
-    photos.ecrire(
-        tmp_path, "arxiv", J2, arxiv.normaliser([exemple("arxiv_page.xml")], J2, soumission)
-    )
+    photos.ecrire(tmp_path, "arxiv", J2, arxiv.normaliser(exemple("arxiv_rss.xml"), J2))
     return tmp_path
 
 

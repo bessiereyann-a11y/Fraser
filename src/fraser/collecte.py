@@ -4,13 +4,15 @@ Chaque source est isolée : si l'une tombe en panne, les autres sont quand même
 """
 
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 
 from fraser import photos
 from fraser.config import Config
 from fraser.sources import arxiv, github, huggingface
 
 SOURCES = ("huggingface", "arxiv", "github")
+# Sources qui peuvent légitimement ne rien renvoyer (arXiv n'annonce rien le week-end)
+VIDE_POSSIBLE = {"arxiv"}
 
 
 def aujourd_hui() -> date:
@@ -25,9 +27,7 @@ def _photo_huggingface(cfg: Config, jour: date) -> list[dict]:
 
 
 def _photo_arxiv(cfg: Config, jour: date) -> list[dict]:
-    r = cfg.sources()["arxiv"]
-    soumission = jour - timedelta(days=r["decalage_jours"])
-    return arxiv.normaliser(arxiv.recuperer(r["categories"], soumission), jour, soumission)
+    return arxiv.normaliser(arxiv.recuperer(cfg.sources()["arxiv"]["categories"]), jour)
 
 
 def _photo_github(cfg: Config, jour: date) -> list[dict]:
@@ -51,6 +51,9 @@ def collecter(cfg: Config, sources: list[str] | None = None, jour: date | None =
         try:
             lignes = PHOTOGRAPHES[nom](cfg, jour)
             if not lignes:
+                if nom in VIDE_POSSIBLE:
+                    bilan[nom] = 0
+                    continue
                 raise ValueError("réponse vide")
             photos.ecrire(cfg.dossier_photos, nom, jour, lignes)
             bilan[nom] = len(lignes)

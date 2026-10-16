@@ -22,18 +22,16 @@ Granularité : un modèle par jour. Seuls les modèles présents dans les 500 en
 
 ## `arxiv_articles` (arXiv)
 
-Granularité : un article par jour de soumission. On collecte le jour J-2 (`jour_soumission`).
+Granularité : un article par jour d'annonce, lu dans le flux RSS officiel d'arXiv.
 
 | Colonne | Sens | Pièges |
 |---|---|---|
+| `jour_annonce` | Jour où arXiv a annoncé l'article | Aucune annonce le samedi et le dimanche : compare des semaines, pas des jours |
 | `arxiv_id` | Identifiant sans version, ex. `2610.12345` | |
 | `titre` | Titre de l'article | |
-| `publie_le` | Date de première soumission | |
-| `categorie_principale` | Catégorie choisie par les auteurs | Peut être hors IA (ex. `stat.ML`) si l'article est aussi classé en IA |
-| `categories` | Toutes ses catégories | Un article compte dans plusieurs catégories : attention aux doublons quand on additionne |
-| `nb_auteurs` | Nombre d'auteurs | |
-
-Le week-end et les jours fériés américains, il y a beaucoup moins de soumissions : compare des semaines, pas des jours.
+| `type_annonce` | `new` (nouveau), `cross` (d'un autre domaine, classé aussi en IA), `replace` / `replace-cross` (nouvelle version) | **Ne compter que `new` et `cross`** pour mesurer les nouveautés |
+| `categories` | Toutes ses catégories | Un article compte dans plusieurs catégories (même hors IA, ex. `cs.DB`) : attention aux doublons quand on additionne |
+| `nb_auteurs` | Nombre d'auteurs | Compté à partir des virgules de la liste : un nom contenant une virgule fausse le chiffre |
 
 ## `github_depots` (GitHub)
 

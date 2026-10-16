@@ -89,12 +89,12 @@ def progression(
 
 
 def volume_arxiv(con: duckdb.DuckDBPyConnection) -> list[tuple]:
-    """Le nombre d'articles IA par jour de soumission, toutes catégories et par catégorie."""
+    """Le nombre de nouveaux articles IA par jour d'annonce et par catégorie."""
     return con.execute(
         """
-        SELECT jour_soumission, categorie_principale, nb_articles
+        SELECT jour_annonce, categorie, nb_articles
         FROM arxiv_par_jour
-        ORDER BY jour_soumission DESC, nb_articles DESC
+        ORDER BY jour_annonce DESC, nb_articles DESC
         """
     ).fetchall()
 

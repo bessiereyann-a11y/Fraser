@@ -32,11 +32,10 @@ TABLES: dict[str, tuple[str, dict[str, str]]] = {
         "arxiv",
         {
             "jour": "DATE",
-            "jour_soumission": "DATE",
+            "jour_annonce": "DATE",
             "arxiv_id": "VARCHAR",
             "titre": "VARCHAR",
-            "publie_le": "TIMESTAMPTZ",
-            "categorie_principale": "VARCHAR",
+            "type_annonce": "VARCHAR",
             "categories": "VARCHAR[]",
             "nb_auteurs": "INTEGER",
         },

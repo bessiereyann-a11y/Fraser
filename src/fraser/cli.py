@@ -27,7 +27,9 @@ def cmd_collecter(args) -> int:
     print(f"Photo du {aujourd_hui().isoformat()} :")
     bilan = collecter(cfg, args.sources or None)
     for nom, resultat in bilan.items():
-        if isinstance(resultat, int):
+        if resultat == 0:
+            print(f"  ➖ {nom} : rien de nouveau aujourd'hui (normal le week-end pour arXiv)")
+        elif isinstance(resultat, int):
             print(f"  ✅ {nom} : {_nombre(resultat)} lignes")
         else:
             print(f"  ❌ {nom} : {resultat}")
@@ -62,7 +64,7 @@ def cmd_podium(args) -> int:
             for p in prog:
                 print(f"  {p.nom:<45} +{_nombre(p.gain)}  ({p.depuis} → {p.jusqu_a})")
 
-        print("\n📄 Articles IA soumis sur arXiv (derniers jours)")
+        print("\n📄 Nouveaux articles annoncés sur arXiv (par catégorie)")
         for jour, categorie, nb in c.volume_arxiv(con)[:12]:
             print(f"  {jour}  {categorie or '?':<10} {nb:>5}")
     return 0
