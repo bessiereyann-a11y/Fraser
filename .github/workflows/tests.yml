@@ -23,6 +23,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
+      - name: Diagnostic arXiv (temporaire)
+        continue-on-error: true
+        run: |
+          for u in "https://export.arxiv.org/api/query?search_query=cat:cs.AI&max_results=1" \
+                   "http://export.arxiv.org/api/query?search_query=cat:cs.AI&max_results=1" \
+                   "https://export.arxiv.org/api/query?search_query=cat:cs.AI+AND+submittedDate:[202610140000+TO+202610142359]&max_results=1" \
+                   "https://rss.arxiv.org/rss/cs.AI" \
+                   "https://oaipmh.arxiv.org/oai?verb=Identify" \
+                   "https://arxiv.org/list/cs.AI/new"; do
+            curl -sS -m 90 -A "fraser/0.1" -o /tmp/r -w "%{http_code} %{time_total}s $u\n" "$u" || echo "ECHEC $u"
+            head -c 300 /tmp/r; echo
+          done
       - run: uv run fraser verifier
       - name: Collecte d'essai dans un dossier temporaire
         run: uv run fraser collecter && uv run fraser podium
