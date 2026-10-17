@@ -8,10 +8,11 @@ Fraser montre **qui mène la révolution IA cette semaine** : les modèles open 
 
 ```bash
 uv sync                  # installe les dépendances
-uv run pytest            # 19 tests, tout doit être vert
+uv run pytest            # tous les tests doivent être verts
 uv run fraser verifier   # teste l'accès aux sources depuis ta machine
 git pull                 # récupère les photos prises chaque nuit par GitHub
 uv run fraser podium     # les classements de la course
+uv run fraser emploi     # les offres d'emploi IA et data en France (France Travail)
 uv run fraser sql "SELECT tache, count(*) FROM hf_dernier_jour GROUP BY tache ORDER BY 2 DESC"
 ```
 
@@ -36,8 +37,11 @@ Plus la collecte tourne longtemps, plus les tendances deviennent riches. DuckDB 
 | [Hugging Face Hub](https://huggingface.co/models) | Les 500 modèles en tendance et les 1 000 plus téléchargés | `hf_modeles` |
 | [arXiv](https://arxiv.org) | Tous les articles annoncés du jour en IA (cs.AI, cs.LG, cs.CL, cs.CV), via le flux RSS | `arxiv_articles` |
 | [GitHub](https://github.com/topics/llm) | Les 100 projets les plus étoilés et les 100 nouveaux de chaque sujet IA | `github_depots` |
+| [France Travail](https://francetravail.io/data/api/offres-emploi) | Les offres IA et data publiées en 24 h (une recherche par mot-clé), et le total de toutes les offres | `ft_offres`, `ft_volume` |
 
-Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md).
+Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md) et, pour l'emploi, [docs/DICTIONNAIRE_EMPLOI.md](docs/DICTIONNAIRE_EMPLOI.md).
+
+France Travail demande des identifiants (gratuits, sur francetravail.io) : `FRANCE_TRAVAIL_ID` et `FRANCE_TRAVAIL_SECRET`, dans `.env` sur ta machine et dans les secrets GitHub pour la collecte de nuit.
 
 ## Architecture
 

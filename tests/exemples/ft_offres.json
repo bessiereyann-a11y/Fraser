@@ -1,0 +1,64 @@
+{
+  "resultats": [
+    {
+      "id": "201ABCD",
+      "intitule": "Data Analyst IA (H/F)",
+      "description": "Vous analysez les données de vente avec SQL et Python, et participez à nos projets d'IA générative.",
+      "dateCreation": "2026-10-16T09:12:00.000Z",
+      "dateActualisation": "2026-10-16T09:12:00.000Z",
+      "lieuTravail": {"libelle": "75 - Paris 15e Arrondissement", "codePostal": "75015", "commune": "75115"},
+      "romeCode": "M1403",
+      "romeLibelle": "Études et prospectives socio-économiques",
+      "appellationlibelle": "Data analyst",
+      "entreprise": {"nom": "EXEMPLE CONSEIL"},
+      "typeContrat": "CDI",
+      "typeContratLibelle": "Contrat à durée indéterminée",
+      "experienceExige": "D",
+      "experienceLibelle": "Débutant accepté",
+      "competences": [
+        {"code": "100001", "libelle": "Analyser des données statistiques", "exigence": "S"},
+        {"code": "100002", "libelle": "Langage SQL", "exigence": "E"}
+      ],
+      "salaire": {"libelle": "Annuel de 38000.0 Euros à 45000.0 Euros"},
+      "secteurActiviteLibelle": "Conseil en systèmes et logiciels informatiques",
+      "alternance": false,
+      "origineOffre": {"origine": "1", "urlOrigine": "https://candidat.francetravail.fr/offres/recherche/detail/201ABCD"}
+    },
+    {
+      "id": "201EFGH",
+      "intitule": "Ingénieur Machine Learning (H/F)",
+      "description": "Déploiement de modèles LLM en production (MLOps).",
+      "dateCreation": "2026-10-16T14:30:00.000Z",
+      "dateActualisation": "2026-10-16T15:00:00.000Z",
+      "lieuTravail": {"libelle": "69 - LYON 03", "codePostal": "69003"},
+      "romeCode": "M1805",
+      "romeLibelle": "Études et développement informatique",
+      "appellationlibelle": "Ingénieur / Ingénieure en intelligence artificielle",
+      "entreprise": {"nom": "EXEMPLE IA"},
+      "typeContrat": "CDD",
+      "experienceExige": "E",
+      "experienceLibelle": "3 An(s)",
+      "competences": [
+        {"code": "100002", "libelle": "Langage SQL", "exigence": "S"},
+        {"code": "100003", "libelle": "Python", "exigence": "E"}
+      ],
+      "alternance": false,
+      "origineOffre": {"origine": "2", "partenaires": [{"nom": "EXEMPLE JOBBOARD"}]}
+    },
+    {
+      "id": "201IJKL",
+      "intitule": "Alternance assistant data (H/F)",
+      "description": "Préparation de tableaux de bord.",
+      "dateCreation": "2026-10-16T08:00:00.000Z",
+      "lieuTravail": {"libelle": "Ile-de-France", "codePostal": "97411"},
+      "romeCode": "M1403",
+      "romeLibelle": "Études et prospectives socio-économiques",
+      "typeContrat": "CDD",
+      "experienceExige": "D",
+      "experienceLibelle": "Débutant accepté",
+      "alternance": true,
+      "origineOffre": {"origine": "1"}
+    }
+  ],
+  "filtresPossibles": []
+}

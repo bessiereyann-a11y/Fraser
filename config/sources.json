@@ -9,5 +9,12 @@
   "github": {
     "sujets": ["llm", "generative-ai", "ai-agents", "machine-learning", "deep-learning"],
     "fenetre_nouveaux_jours": 30
+  },
+  "francetravail": {
+    "mots_cles": [
+      "intelligence artificielle", "IA", "machine learning", "deep learning", "LLM", "NLP",
+      "computer vision", "MLOps", "data scientist", "data analyst", "data engineer"
+    ],
+    "publiee_depuis_jours": 1
   }
 }

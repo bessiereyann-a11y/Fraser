@@ -8,9 +8,9 @@ from datetime import UTC, date, datetime
 
 from fraser import photos
 from fraser.config import Config
-from fraser.sources import arxiv, github, huggingface
+from fraser.sources import arxiv, francetravail, github, huggingface
 
-SOURCES = ("huggingface", "arxiv", "github")
+SOURCES = ("huggingface", "arxiv", "github", "francetravail", "francetravail_total")
 # Sources qui peuvent légitimement ne rien renvoyer (arXiv n'annonce rien le week-end)
 VIDE_POSSIBLE = {"arxiv"}
 
@@ -36,10 +36,27 @@ def _photo_github(cfg: Config, jour: date) -> list[dict]:
     return github.normaliser(github.recuperer(q, cfg.jeton_github), jour)
 
 
+def _photo_francetravail(cfg: Config, jour: date) -> list[dict]:
+    r = cfg.sources()["francetravail"]
+    brut = francetravail.recuperer(
+        cfg.france_travail_id, cfg.france_travail_secret, r["mots_cles"], r["publiee_depuis_jours"]
+    )
+    return francetravail.normaliser(brut, jour)
+
+
+def _photo_francetravail_total(cfg: Config, jour: date) -> list[dict]:
+    """Une seule ligne : combien d'offres, toutes confondues, sur la même période."""
+    depuis = cfg.sources()["francetravail"]["publiee_depuis_jours"]
+    total = francetravail.recuperer_total(cfg.france_travail_id, cfg.france_travail_secret, depuis)
+    return [{"jour": jour.isoformat(), "publiee_depuis_jours": depuis, "total_offres": total}]
+
+
 PHOTOGRAPHES: dict[str, Callable[[Config, date], list[dict]]] = {
     "huggingface": _photo_huggingface,
     "arxiv": _photo_arxiv,
     "github": _photo_github,
+    "francetravail": _photo_francetravail,
+    "francetravail_total": _photo_francetravail_total,
 }
 
 

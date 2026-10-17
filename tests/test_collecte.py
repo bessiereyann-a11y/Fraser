@@ -37,3 +37,9 @@ def test_photo_identique_si_contenu_identique(tmp_path):
     photos.ecrire(tmp_path, "test", J2, lignes)
     assert f.read_bytes() == premier  # pas de faux changement dans git
     assert photos.lire(f) == lignes
+
+
+def test_la_ligne_de_commande_connait_toutes_les_sources():
+    from fraser import cli
+
+    assert cli.SOURCES == list(collecte.SOURCES)

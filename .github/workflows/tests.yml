@@ -24,8 +24,13 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - run: uv run fraser verifier
+        env:
+          FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
+          FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
       - name: Collecte d'essai dans un dossier temporaire
-        run: uv run fraser collecter && uv run fraser podium
+        run: uv run fraser collecter && uv run fraser podium && uv run fraser emploi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
+          FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
           FRASER_PHOTOS: ${{ runner.temp }}/photos

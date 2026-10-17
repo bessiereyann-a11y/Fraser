@@ -1,6 +1,10 @@
 """Vérifie que chaque source répond depuis la machine actuelle."""
 
+from fraser.config import charger_config
+from fraser.sources import francetravail
 from fraser.sources.http import client, obtenir
+
+IGNORE = "ignoré (pas d'identifiants France Travail dans .env)"
 
 TESTS = {
     "Hugging Face": "https://huggingface.co/api/models?limit=1",
@@ -18,4 +22,17 @@ def verifier_sources() -> dict[str, str]:
                 resultats[nom] = "OK"
             except Exception as erreur:  # noqa: BLE001
                 resultats[nom] = type(erreur).__name__
+    resultats["France Travail"] = _verifier_france_travail()
     return resultats
+
+
+def _verifier_france_travail() -> str:
+    """Demande un jeton puis le nombre d'offres du jour : prouve que les identifiants marchent."""
+    cfg = charger_config()
+    if not (cfg.france_travail_id and cfg.france_travail_secret):
+        return IGNORE
+    try:
+        francetravail.recuperer_total(cfg.france_travail_id, cfg.france_travail_secret, 1)
+        return "OK"
+    except Exception as erreur:  # noqa: BLE001
+        return type(erreur).__name__
