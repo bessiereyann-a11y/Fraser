@@ -5,19 +5,28 @@ import sys
 
 from fraser.config import charger_config
 
+# Même liste que fraser.collecte.SOURCES (recopiée pour ne pas tout importer au démarrage)
+SOURCES = ["huggingface", "arxiv", "github", "openalex", "francetravail", "francetravail_total"]
+
+RIEN_DE_NOUVEAU = {
+    "arxiv": "normal le week-end",
+    "openalex": "normal tant qu'aucun article arXiv n'a 4 jours",
+}
+
 
 def _nombre(n: float | None) -> str:
     return "n/a" if n is None else f"{n:,.0f}".replace(",", " ")
 
 
 def cmd_verifier(_args) -> int:
-    from fraser.sources.verification import verifier_sources
+    from fraser.sources.verification import IGNORE, verifier_sources
 
     print("Vérification des sources depuis cette machine :")
     resultats = verifier_sources()
     for nom, etat in resultats.items():
-        print(f"  {'✅' if etat == 'OK' else '❌'} {nom} : {etat}")
-    return 0 if all(e == "OK" for e in resultats.values()) else 1
+        ignore = etat.startswith(IGNORE)
+        print(f"  {'✅' if etat == 'OK' else '➖' if ignore else '❌'} {nom} : {etat}")
+    return 0 if all(e == "OK" or e.startswith(IGNORE) for e in resultats.values()) else 1
 
 
 def cmd_collecter(args) -> int:
@@ -27,14 +36,16 @@ def cmd_collecter(args) -> int:
     print(f"Photo du {aujourd_hui().isoformat()} :")
     bilan = collecter(cfg, args.sources or None)
     for nom, resultat in bilan.items():
-        if resultat == 0:
-            print(f"  ➖ {nom} : rien de nouveau aujourd'hui (normal le week-end pour arXiv)")
+        if resultat == "en veille":
+            print(f"  💤 {nom} : en veille (voir config/sources.json)")
+        elif resultat == 0:
+            print(f"  ➖ {nom} : rien de nouveau aujourd'hui ({RIEN_DE_NOUVEAU.get(nom, '?')})")
         elif isinstance(resultat, int):
             print(f"  ✅ {nom} : {_nombre(resultat)} lignes")
         else:
             print(f"  ❌ {nom} : {resultat}")
     print(f"Photos dans {cfg.dossier_photos}")
-    return 0 if all(isinstance(r, int) for r in bilan.values()) else 1
+    return 0 if all(isinstance(r, int) or r == "en veille" for r in bilan.values()) else 1
 
 
 def cmd_podium(args) -> int:
@@ -64,9 +75,54 @@ def cmd_podium(args) -> int:
             for p in prog:
                 print(f"  {p.nom:<45} +{_nombre(p.gain)}  ({p.depuis} → {p.jusqu_a})")
 
+        print("\n🌍 Pays qui signent le plus d'articles IA (30 derniers jours, OpenAlex)")
+        pays = c.pays_qui_publient(con)
+        if not pays:
+            print("  (pas encore de données : OpenAlex renseigne les articles après 4 jours)")
+        for code, nb in pays:
+            print(f"  {code:<6} {nb:>6} articles")
+
+        print("\n🏛️  Labos et universités qui signent le plus d'articles IA (30 derniers jours)")
+        for nom, code, type_, nb in c.labos_qui_publient(con):
+            print(f"  {nom or '?':<55} {code or '':<4} {type_ or '':<12} {nb:>5}")
+
         print("\n📄 Nouveaux articles annoncés sur arXiv (par catégorie)")
         for jour, categorie, nb in c.volume_arxiv(con)[:12]:
             print(f"  {jour}  {categorie or '?':<10} {nb:>5}")
+    return 0
+
+
+def cmd_emploi(args) -> int:
+    from fraser.core import emploi as e
+    from fraser.storage.db import connecter
+
+    with connecter(charger_config().dossier_photos) as con:
+        r = e.resume(con)
+        if r is None:
+            print(
+                "Aucune photo France Travail pour l'instant. La source est en veille tant que "
+                "l'accès à l'API Offres d'emploi n'est pas accordé (config/sources.json)."
+            )
+            return 0
+        part = (
+            ""
+            if r.part_ia is None
+            else f", soit {r.part_ia:.2%} des {_nombre(r.total_offres)} offres"
+        )
+        print(
+            f"💼 Offres IA et data du {r.jour} (publiées en 24 h) : {_nombre(r.nb_offres_ia)}{part}"
+        )
+        for par, titre in (
+            ("metier", "Métiers"),
+            ("region", "Régions"),
+            ("contrat", "Contrats"),
+            ("experience", "Expérience demandée"),
+            ("competence", "Compétences demandées"),
+            ("mot_cle", "Mots-clés qui trouvent le plus d'offres"),
+        ):
+            print(f"\n{titre}")
+            for valeur, nb in e.repartition(con, par, n=args.n):
+                print(f"  {valeur:<55} {nb:>5}")
     return 0
 
 
@@ -85,11 +141,14 @@ def main(argv: list[str] | None = None) -> int:
     sous = parser.add_subparsers(dest="commande", required=True)
     sous.add_parser("verifier", help="teste l'accès aux sources").set_defaults(f=cmd_verifier)
     p = sous.add_parser("collecter", help="prend la photo du jour de chaque source")
-    p.add_argument("sources", nargs="*", choices=["huggingface", "arxiv", "github"])
+    p.add_argument("sources", nargs="*", choices=SOURCES)
     p.set_defaults(f=cmd_collecter)
     p = sous.add_parser("podium", help="les classements de la course")
     p.add_argument("--jours", type=int, default=7, help="période de comparaison (défaut : 7)")
     p.set_defaults(f=cmd_podium)
+    p = sous.add_parser("emploi", help="les offres d'emploi IA et data en France")
+    p.add_argument("-n", type=int, default=10, help="lignes par rubrique (défaut : 10)")
+    p.set_defaults(f=cmd_emploi)
     p = sous.add_parser("sql", help="exécute une requête SQL sur les photos")
     p.add_argument("requete")
     p.set_defaults(f=cmd_sql)

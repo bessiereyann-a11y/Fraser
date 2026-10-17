@@ -8,11 +8,14 @@ from datetime import UTC, date, datetime
 
 from fraser import photos
 from fraser.config import Config
-from fraser.sources import arxiv, github, huggingface
+from fraser.sources import arxiv, francetravail, github, huggingface, openalex
 
-SOURCES = ("huggingface", "arxiv", "github")
+SOURCES = ("huggingface", "arxiv", "github", "openalex", "francetravail", "francetravail_total")
 # Sources qui peuvent légitimement ne rien renvoyer (arXiv n'annonce rien le week-end)
-VIDE_POSSIBLE = {"arxiv"}
+# (OpenAlex aussi : rien à demander tant que les photos arXiv sont trop récentes)
+VIDE_POSSIBLE = {"arxiv", "openalex"}
+# Une source dont la section de config/sources.json porte "actif": false n'est pas photographiée
+EN_VEILLE = "en veille"
 
 
 def aujourd_hui() -> date:
@@ -36,18 +39,65 @@ def _photo_github(cfg: Config, jour: date) -> list[dict]:
     return github.normaliser(github.recuperer(q, cfg.jeton_github), jour)
 
 
+def _photo_francetravail(cfg: Config, jour: date) -> list[dict]:
+    r = cfg.sources()["francetravail"]
+    brut = francetravail.recuperer(
+        cfg.france_travail_id, cfg.france_travail_secret, r["mots_cles"], r["publiee_depuis_jours"]
+    )
+    return francetravail.normaliser(brut, jour)
+
+
+def _photo_francetravail_total(cfg: Config, jour: date) -> list[dict]:
+    """Une seule ligne : combien d'offres, toutes confondues, sur la même période."""
+    depuis = cfg.sources()["francetravail"]["publiee_depuis_jours"]
+    total = francetravail.recuperer_total(cfg.france_travail_id, cfg.france_travail_secret, depuis)
+    return [{"jour": jour.isoformat(), "publiee_depuis_jours": depuis, "total_offres": total}]
+
+
+def a_demander_a_openalex(cfg: Config, jour: date) -> list[str]:
+    """Les articles arXiv annoncés il y a 4 à 14 jours qu'OpenAlex n'a pas encore renseignés."""
+    from fraser.storage.db import connecter
+
+    r = cfg.sources()["openalex"]
+    with connecter(cfg.dossier_photos) as con:
+        lignes = con.execute(
+            """
+            SELECT DISTINCT arxiv_id FROM arxiv_articles
+            WHERE type_annonce IN ('new', 'cross')
+              AND jour_annonce BETWEEN ?::DATE - ?::INTEGER AND ?::DATE - ?::INTEGER
+              AND arxiv_id NOT IN (SELECT arxiv_id FROM openalex_articles WHERE trouve)
+            ORDER BY arxiv_id
+            """,
+            [jour, r["fenetre_max_jours"], jour, r["delai_min_jours"]],
+        ).fetchall()
+    return [ligne[0] for ligne in lignes]
+
+
+def _photo_openalex(cfg: Config, jour: date) -> list[dict]:
+    demandes = a_demander_a_openalex(cfg, jour)
+    if not demandes:
+        return []
+    return openalex.normaliser(openalex.recuperer(demandes, cfg.cle_openalex), demandes, jour)
+
+
 PHOTOGRAPHES: dict[str, Callable[[Config, date], list[dict]]] = {
     "huggingface": _photo_huggingface,
     "arxiv": _photo_arxiv,
     "github": _photo_github,
+    "openalex": _photo_openalex,
+    "francetravail": _photo_francetravail,
+    "francetravail_total": _photo_francetravail_total,
 }
 
 
 def collecter(cfg: Config, sources: list[str] | None = None, jour: date | None = None) -> dict:
-    """Renvoie, pour chaque source, le nombre de lignes photographiées ou le message d'erreur."""
+    """Renvoie, pour chaque source, le nombre de lignes photographiées, EN_VEILLE, ou l'erreur."""
     jour = jour or aujourd_hui()
     bilan: dict[str, int | str] = {}
     for nom in sources or SOURCES:
+        if not cfg.sources().get(nom.removesuffix("_total"), {}).get("actif", True):
+            bilan[nom] = EN_VEILLE
+            continue
         try:
             lignes = PHOTOGRAPHES[nom](cfg, jour)
             if not lignes:

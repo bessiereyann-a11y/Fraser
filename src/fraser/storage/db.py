@@ -9,6 +9,8 @@ from pathlib import Path
 import duckdb
 
 DOSSIER_SQL = Path(__file__).parent / "sql"
+# Table de correspondance fixe (pas une photo) : département -> région
+FICHIER_REGIONS = Path(__file__).resolve().parents[3] / "config" / "departements_regions.csv"
 
 # Nom de la table SQL -> (dossier de photos, colonnes et types)
 TABLES: dict[str, tuple[str, dict[str, str]]] = {
@@ -55,6 +57,47 @@ TABLES: dict[str, tuple[str, dict[str, str]]] = {
             "requetes": "VARCHAR[]",
         },
     ),
+    "openalex_articles": (
+        "openalex",
+        {
+            "jour": "DATE",
+            "arxiv_id": "VARCHAR",
+            "trouve": "BOOLEAN",
+            "openalex_id": "VARCHAR",
+            "pays": "VARCHAR[]",
+            "institutions": "STRUCT(nom VARCHAR, pays VARCHAR, type VARCHAR, ror VARCHAR)[]",
+        },
+    ),
+    "ft_offres": (
+        "francetravail",
+        {
+            "jour": "DATE",
+            "offre_id": "VARCHAR",
+            "intitule": "VARCHAR",
+            "date_creation": "TIMESTAMPTZ",
+            "date_actualisation": "TIMESTAMPTZ",
+            "rome_code": "VARCHAR",
+            "rome_libelle": "VARCHAR",
+            "appellation": "VARCHAR",
+            "entreprise": "VARCHAR",
+            "type_contrat": "VARCHAR",
+            "experience": "VARCHAR",
+            "experience_libelle": "VARCHAR",
+            "lieu": "VARCHAR",
+            "departement": "VARCHAR",
+            "secteur": "VARCHAR",
+            "salaire": "VARCHAR",
+            "alternance": "BOOLEAN",
+            "competences": "VARCHAR[]",
+            "origine": "VARCHAR",
+            "description": "VARCHAR",
+            "mots_cles": "VARCHAR[]",
+        },
+    ),
+    "ft_volume": (
+        "francetravail_total",
+        {"jour": "DATE", "publiee_depuis_jours": "INTEGER", "total_offres": "BIGINT"},
+    ),
 }
 
 
@@ -77,6 +120,11 @@ def connecter(dossier_photos: Path) -> duckdb.DuckDBPyConnection:
         else:
             definition = ", ".join(f"{nom} {type_}" for nom, type_ in colonnes.items())
             con.execute(f"CREATE TABLE {table} ({definition})")
+    con.execute(
+        "CREATE TABLE departements_regions AS SELECT * FROM read_csv(?, header = true, "
+        "columns = {'departement': 'VARCHAR', 'region': 'VARCHAR'})",
+        [FICHIER_REGIONS.as_posix()],
+    )
     for script in sorted(DOSSIER_SQL.glob("*.sql")):
         con.execute(script.read_text(encoding="utf-8"))
     return con
