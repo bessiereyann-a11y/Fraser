@@ -30,10 +30,13 @@ _lire_env(RACINE / ".env")
 class Config:
     # Jeton GitHub : facultatif en local, fourni automatiquement par GitHub Actions
     jeton_github: str = field(default_factory=lambda: os.environ.get("GITHUB_TOKEN", ""))
-    # Identifiants France Travail (francetravail.io) : dans .env en local, secrets GitHub la nuit
-    france_travail_id: str = field(default_factory=lambda: os.environ.get("FRANCE_TRAVAIL_ID", ""))
+    # Identifiants France Travail (francetravail.io) : dans .env en local, secrets GitHub la nuit.
+    # strip() : un espace ou un retour à la ligne collé avec le code suffit à le faire refuser
+    france_travail_id: str = field(
+        default_factory=lambda: os.environ.get("FRANCE_TRAVAIL_ID", "").strip()
+    )
     france_travail_secret: str = field(
-        default_factory=lambda: os.environ.get("FRANCE_TRAVAIL_SECRET", "")
+        default_factory=lambda: os.environ.get("FRANCE_TRAVAIL_SECRET", "").strip()
     )
     # Dossier des photos quotidiennes (versionné dans git : c'est notre historique)
     dossier_photos: Path = field(
