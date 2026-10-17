@@ -14,6 +14,7 @@ git pull                 # récupère les photos prises chaque nuit par GitHub
 uv run fraser podium     # les classements de la course
 uv run fraser emploi     # les offres d'emploi IA et data en France (France Travail)
 uv run fraser sql "SELECT tache, count(*) FROM hf_dernier_jour GROUP BY tache ORDER BY 2 DESC"
+uv run fraser sql requetes/exercice_06.sql   # ou une requête rangée dans un fichier (voir requetes/README.md)
 ```
 
 `uv run fraser collecter` prend une photo à la main (inutile au quotidien : GitHub le fait chaque nuit).

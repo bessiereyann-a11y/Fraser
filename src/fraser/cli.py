@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from fraser.config import charger_config
 
@@ -126,11 +127,23 @@ def cmd_emploi(args) -> int:
     return 0
 
 
+def lire_requete(requete: str) -> str:
+    """Une requête écrite directement, ou le chemin d'un fichier .sql (ex. requetes/exercice_6.sql)."""
+    if not requete.strip().lower().endswith(".sql"):
+        return requete
+    fichier = Path(requete.strip())
+    if not fichier.is_file():
+        raise SystemExit(
+            f"Fichier SQL introuvable : {fichier} (lance la commande depuis le dossier Fraser)"
+        )
+    return fichier.read_text(encoding="utf-8")
+
+
 def cmd_sql(args) -> int:
     from fraser.storage.db import connecter
 
     with connecter(charger_config().dossier_photos) as con:
-        con.sql(args.requete).show(max_rows=50)
+        con.sql(lire_requete(args.requete)).show(max_rows=50)
     return 0
 
 
@@ -150,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-n", type=int, default=10, help="lignes par rubrique (défaut : 10)")
     p.set_defaults(f=cmd_emploi)
     p = sous.add_parser("sql", help="exécute une requête SQL sur les photos")
-    p.add_argument("requete")
+    p.add_argument("requete", help="la requête entre guillemets, ou un fichier .sql")
     p.set_defaults(f=cmd_sql)
     args = parser.parse_args(argv)
     return args.f(args)
