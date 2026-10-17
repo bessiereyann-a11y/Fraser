@@ -33,4 +33,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
           FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           FRASER_PHOTOS: ${{ runner.temp }}/photos

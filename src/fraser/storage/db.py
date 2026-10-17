@@ -57,6 +57,17 @@ TABLES: dict[str, tuple[str, dict[str, str]]] = {
             "requetes": "VARCHAR[]",
         },
     ),
+    "openalex_articles": (
+        "openalex",
+        {
+            "jour": "DATE",
+            "arxiv_id": "VARCHAR",
+            "trouve": "BOOLEAN",
+            "openalex_id": "VARCHAR",
+            "pays": "VARCHAR[]",
+            "institutions": "STRUCT(nom VARCHAR, pays VARCHAR, type VARCHAR, ror VARCHAR)[]",
+        },
+    ),
     "ft_offres": (
         "francetravail",
         {

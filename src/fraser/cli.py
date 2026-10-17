@@ -6,7 +6,12 @@ import sys
 from fraser.config import charger_config
 
 # Même liste que fraser.collecte.SOURCES (recopiée pour ne pas tout importer au démarrage)
-SOURCES = ["huggingface", "arxiv", "github", "francetravail", "francetravail_total"]
+SOURCES = ["huggingface", "arxiv", "github", "openalex", "francetravail", "francetravail_total"]
+
+RIEN_DE_NOUVEAU = {
+    "arxiv": "normal le week-end",
+    "openalex": "normal tant qu'aucun article arXiv n'a 4 jours",
+}
 
 
 def _nombre(n: float | None) -> str:
@@ -19,8 +24,9 @@ def cmd_verifier(_args) -> int:
     print("Vérification des sources depuis cette machine :")
     resultats = verifier_sources()
     for nom, etat in resultats.items():
-        print(f"  {'✅' if etat == 'OK' else '➖' if etat == IGNORE else '❌'} {nom} : {etat}")
-    return 0 if all(e in ("OK", IGNORE) for e in resultats.values()) else 1
+        ignore = etat.startswith(IGNORE)
+        print(f"  {'✅' if etat == 'OK' else '➖' if ignore else '❌'} {nom} : {etat}")
+    return 0 if all(e == "OK" or e.startswith(IGNORE) for e in resultats.values()) else 1
 
 
 def cmd_collecter(args) -> int:
@@ -30,14 +36,16 @@ def cmd_collecter(args) -> int:
     print(f"Photo du {aujourd_hui().isoformat()} :")
     bilan = collecter(cfg, args.sources or None)
     for nom, resultat in bilan.items():
-        if resultat == 0:
-            print(f"  ➖ {nom} : rien de nouveau aujourd'hui (normal le week-end pour arXiv)")
+        if resultat == "en veille":
+            print(f"  💤 {nom} : en veille (voir config/sources.json)")
+        elif resultat == 0:
+            print(f"  ➖ {nom} : rien de nouveau aujourd'hui ({RIEN_DE_NOUVEAU.get(nom, '?')})")
         elif isinstance(resultat, int):
             print(f"  ✅ {nom} : {_nombre(resultat)} lignes")
         else:
             print(f"  ❌ {nom} : {resultat}")
     print(f"Photos dans {cfg.dossier_photos}")
-    return 0 if all(isinstance(r, int) for r in bilan.values()) else 1
+    return 0 if all(isinstance(r, int) or r == "en veille" for r in bilan.values()) else 1
 
 
 def cmd_podium(args) -> int:
@@ -67,6 +75,17 @@ def cmd_podium(args) -> int:
             for p in prog:
                 print(f"  {p.nom:<45} +{_nombre(p.gain)}  ({p.depuis} → {p.jusqu_a})")
 
+        print("\n🌍 Pays qui signent le plus d'articles IA (30 derniers jours, OpenAlex)")
+        pays = c.pays_qui_publient(con)
+        if not pays:
+            print("  (pas encore de données : OpenAlex renseigne les articles après 4 jours)")
+        for code, nb in pays:
+            print(f"  {code:<6} {nb:>6} articles")
+
+        print("\n🏛️  Labos et universités qui signent le plus d'articles IA (30 derniers jours)")
+        for nom, code, type_, nb in c.labos_qui_publient(con):
+            print(f"  {nom or '?':<55} {code or '':<4} {type_ or '':<12} {nb:>5}")
+
         print("\n📄 Nouveaux articles annoncés sur arXiv (par catégorie)")
         for jour, categorie, nb in c.volume_arxiv(con)[:12]:
             print(f"  {jour}  {categorie or '?':<10} {nb:>5}")
@@ -80,7 +99,10 @@ def cmd_emploi(args) -> int:
     with connecter(charger_config().dossier_photos) as con:
         r = e.resume(con)
         if r is None:
-            print("Aucune photo France Travail pour l'instant : lance `uv run fraser collecter`.")
+            print(
+                "Aucune photo France Travail pour l'instant. La source est en veille tant que "
+                "l'accès à l'API Offres d'emploi n'est pas accordé (config/sources.json)."
+            )
             return 0
         part = (
             ""

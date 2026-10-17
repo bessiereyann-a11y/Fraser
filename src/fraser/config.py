@@ -38,6 +38,10 @@ class Config:
     france_travail_secret: str = field(
         default_factory=lambda: os.environ.get("FRANCE_TRAVAIL_SECRET", "").strip()
     )
+    # Clé OpenAlex (facultative, gratuite sur openalex.org/settings/api) : relève la limite du jour
+    cle_openalex: str = field(
+        default_factory=lambda: os.environ.get("OPENALEX_API_KEY", "").strip()
+    )
     # Dossier des photos quotidiennes (versionné dans git : c'est notre historique)
     dossier_photos: Path = field(
         default_factory=lambda: Path(os.environ.get("FRASER_PHOTOS", RACINE / "donnees" / "photos"))

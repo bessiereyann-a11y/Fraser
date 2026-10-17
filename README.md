@@ -37,9 +37,12 @@ Plus la collecte tourne longtemps, plus les tendances deviennent riches. DuckDB 
 | [Hugging Face Hub](https://huggingface.co/models) | Les 500 modèles en tendance et les 1 000 plus téléchargés | `hf_modeles` |
 | [arXiv](https://arxiv.org) | Tous les articles annoncés du jour en IA (cs.AI, cs.LG, cs.CL, cs.CV), via le flux RSS | `arxiv_articles` |
 | [GitHub](https://github.com/topics/llm) | Les 100 projets les plus étoilés et les 100 nouveaux de chaque sujet IA | `github_depots` |
+| [OpenAlex](https://openalex.org) | Les pays et les labos des auteurs des articles arXiv annoncés il y a 4 à 14 jours | `openalex_articles` |
 | [France Travail](https://francetravail.io/data/api/offres-emploi) | Les offres IA et data publiées en 24 h (une recherche par mot-clé), et le total de toutes les offres | `ft_offres`, `ft_volume` |
 
-Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md) et, pour l'emploi, [docs/DICTIONNAIRE_EMPLOI.md](docs/DICTIONNAIRE_EMPLOI.md).
+Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md), [docs/DICTIONNAIRE_OPENALEX.md](docs/DICTIONNAIRE_OPENALEX.md) et, pour l'emploi, [docs/DICTIONNAIRE_EMPLOI.md](docs/DICTIONNAIRE_EMPLOI.md).
+
+France Travail est **en veille** (`"actif": false` dans `config/sources.json`) : depuis 2026, son API « Offres d'emploi » n'est accessible que sur demande. Le jour où l'accès est accordé, il suffit de passer `actif` à `true`.
 
 France Travail demande des identifiants (gratuits, sur francetravail.io) : `FRANCE_TRAVAIL_ID` et `FRANCE_TRAVAIL_SECRET`, dans `.env` sur ta machine et dans les secrets GitHub pour la collecte de nuit.
 
