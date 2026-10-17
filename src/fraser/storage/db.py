@@ -64,6 +64,8 @@ def _sql_colonnes(colonnes: dict[str, str]) -> str:
 
 def connecter(dossier_photos: Path) -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()  # en mémoire : les données restent dans les photos
+    # Toujours en UTC, comme les photos : sinon un Mac à Paris et GitHub ne trouvent pas le même chiffre
+    con.execute("SET TimeZone = 'UTC'")
     for table, (source, colonnes) in TABLES.items():
         fichiers = sorted((dossier_photos / source).glob("*.jsonl.gz"))
         if fichiers:

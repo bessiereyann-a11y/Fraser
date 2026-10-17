@@ -1,3 +1,7 @@
+import os
+import subprocess
+import sys
+
 from conftest import J1, J2
 
 from fraser.core import classements as c
@@ -51,3 +55,25 @@ def test_base_vide_ne_plante_pas(tmp_path):
             "arxiv_articles": 0,
             "github_depots": 0,
         }
+
+
+def test_calculs_de_dates_en_utc_quel_que_soit_le_fuseau_de_la_machine(dossier):
+    # Un Mac à Paris et le serveur de GitHub doivent trouver le même chiffre (piège repéré par Yann).
+    # DuckDB lit le fuseau de la machine au démarrage : on simule un Mac à Paris dans un autre processus.
+    script = (
+        "import sys; from pathlib import Path; from fraser.storage.db import connecter\n"
+        "with connecter(Path(sys.argv[1])) as c:\n"
+        "    print(c.sql(\"SELECT TIMESTAMPTZ '2026-09-16 23:40:00+00' \"\n"
+        "                \">= DATE '2026-10-17' - INTERVAL 30 DAY\").fetchone()[0])"
+    )
+    env = dict(os.environ, TZ="Europe/Paris")
+    sortie = subprocess.run(
+        [sys.executable, "-c", script, str(dossier)],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert sortie.returncode == 0, sortie.stderr
+    # Créé le 16/09 à 23 h 40 UTC : plus de 30 jours avant le 17/10 à minuit UTC
+    assert sortie.stdout.strip() == "False"
