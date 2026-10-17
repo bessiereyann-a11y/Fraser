@@ -49,3 +49,9 @@ Granularité : un dépôt par jour. Trouvé par au moins une des recherches de `
 ## Vues prêtes à l'emploi
 
 `hf_dernier_jour`, `hf_labos`, `arxiv_par_jour`, `github_dernier_jour` : voir `src/fraser/storage/sql/01_vues.sql`.
+
+## Pièges trouvés par Yann
+
+- 17/10 : 57 des 500 modèles en tendance (11 %) ont `tache` vide. Les signaler dans tout classement par tâche.
+- 17/10 : `rang_tendance` est une place (ordinale) : ne jamais en faire une moyenne. Comparer avec `score_tendance`.
+- 17/10 : l'auteur n'est pas toujours le labo d'origine (ex. `abenzerps/Qwen-Image…` est une copie modifiée d'un modèle Qwen).
