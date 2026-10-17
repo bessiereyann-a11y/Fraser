@@ -1,0 +1,5 @@
+[
+  {"_id": "b1", "id": "sentence-transformers/all-MiniLM-L6-v2", "likes": 4000, "downloads": 90000000, "pipeline_tag": "sentence-similarity", "library_name": "sentence-transformers", "createdAt": "2022-03-02T23:29:05.000Z"},
+  {"_id": "a1", "id": "deepseek-ai/DeepSeek-V4", "likes": 3200, "trendingScore": 910, "downloads": 450000, "pipeline_tag": "text-generation", "library_name": "transformers", "createdAt": "2026-10-01T08:00:00.000Z"},
+  {"_id": "b3", "id": "gpt2", "likes": 2500, "downloads": 12000000, "pipeline_tag": "text-generation", "library_name": "transformers", "createdAt": "2022-03-02T23:29:04.000Z"}
+]

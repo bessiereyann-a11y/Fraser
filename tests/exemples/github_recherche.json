@@ -1,0 +1,4 @@
+{"total_count": 2, "incomplete_results": false, "items": [
+  {"id": 1, "full_name": "ollama/ollama", "owner": {"login": "ollama"}, "stargazers_count": 150000, "forks_count": 12000, "language": "Go", "created_at": "2023-06-26T19:00:00Z", "topics": ["llm", "go"], "description": "Run models locally"},
+  {"id": 2, "full_name": "huggingface/transformers", "owner": {"login": "huggingface"}, "stargazers_count": 145000, "forks_count": 29000, "language": "Python", "created_at": "2018-10-29T13:56:00Z", "topics": ["llm", "deep-learning"], "description": "Transformers"}
+]}

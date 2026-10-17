@@ -1,0 +1,44 @@
+"""Réglages du projet, lus depuis les variables d'environnement (fichier .env).
+
+Tout ce qui peut changer d'une machine à l'autre vit ici, jamais en dur dans le code.
+"""
+
+import json
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[2]
+
+
+def _lire_env(chemin: Path) -> None:
+    """Charge un fichier .env simple (CLE=valeur) sans dépendance externe."""
+    if not chemin.exists():
+        return
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith("#") or "=" not in ligne:
+            continue
+        cle, valeur = ligne.split("=", 1)
+        os.environ.setdefault(cle.strip(), valeur.strip())
+
+
+_lire_env(RACINE / ".env")
+
+
+@dataclass(frozen=True)
+class Config:
+    # Jeton GitHub : facultatif en local, fourni automatiquement par GitHub Actions
+    jeton_github: str = field(default_factory=lambda: os.environ.get("GITHUB_TOKEN", ""))
+    # Dossier des photos quotidiennes (versionné dans git : c'est notre historique)
+    dossier_photos: Path = field(
+        default_factory=lambda: Path(os.environ.get("FRASER_PHOTOS", RACINE / "donnees" / "photos"))
+    )
+    fichier_sources: Path = RACINE / "config" / "sources.json"
+
+    def sources(self) -> dict:
+        return json.loads(self.fichier_sources.read_text(encoding="utf-8"))
+
+
+def charger_config() -> Config:
+    return Config()

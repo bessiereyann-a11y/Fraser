@@ -1,0 +1,53 @@
+from conftest import J1, J2
+
+from fraser.core import classements as c
+from fraser.storage.db import connecter
+
+
+def test_historique(con):
+    assert c.jours_photographies(con) == {"hf_modeles": 2, "arxiv_articles": 1, "github_depots": 2}
+
+
+def test_podium_suit_le_rang_tendance(con):
+    podium = c.podium_modeles(con)
+    assert [m[0] for m in podium] == ["deepseek-ai/DeepSeek-V4", "mistralai/Mistral-Small-4"]
+
+
+def test_labos_ignore_les_modeles_sans_prefixe(con):
+    noms = [l[0] for l in c.labos(con)]
+    assert noms[0] == "sentence-transformers"
+    assert None not in noms
+
+
+def test_progression_des_etoiles(con):
+    prog = c.progression(con, "etoiles", jours=7)
+    assert [(p.nom, p.gain) for p in prog] == [
+        ("ollama/ollama", 3000),
+        ("huggingface/transformers", 500),
+    ]
+    assert (prog[0].depuis, prog[0].jusqu_a) == (J1, J2)
+
+
+def test_progression_historique_trop_court_prend_la_plus_ancienne(con):
+    # 30 jours demandés, on n'en a que 7 : on compare quand même avec la plus ancienne photo
+    assert c.progression(con, "likes", jours=30)[0].gain == 100
+
+
+def test_volume_arxiv(con):
+    # la nouvelle version (« replace ») ne compte pas ; cs.DB compte via l'article multi-catégories
+    assert sorted((cat, n) for _j, cat, n in c.volume_arxiv(con)) == [
+        ("cs.AI", 1),
+        ("cs.CV", 1),
+        ("cs.DB", 1),
+    ]
+
+
+def test_base_vide_ne_plante_pas(tmp_path):
+    with connecter(tmp_path) as vide:
+        assert c.podium_modeles(vide) == []
+        assert c.progression(vide, "etoiles") == []
+        assert c.jours_photographies(vide) == {
+            "hf_modeles": 0,
+            "arxiv_articles": 0,
+            "github_depots": 0,
+        }

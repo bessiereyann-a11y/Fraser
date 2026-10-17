@@ -1,0 +1,31 @@
+# À chaque modification : qualité du code, tests, et une vraie collecte d'essai (sans rien enregistrer).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  essai-reel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run fraser verifier
+      - name: Collecte d'essai dans un dossier temporaire
+        run: uv run fraser collecter && uv run fraser podium
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FRASER_PHOTOS: ${{ runner.temp }}/photos
