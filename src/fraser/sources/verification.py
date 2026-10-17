@@ -40,6 +40,10 @@ def _verifier_france_travail() -> str:
         # Dit quelle étape échoue (jeton ou recherche) et pourquoi ; ne contient aucun secret
         r = erreur.response
         etape = "jeton" if "access_token" in str(r.url) else "recherche"
-        return f"HTTP {r.status_code} à l'étape {etape} : {r.text[:300]}"
+        message = f"HTTP {r.status_code} à l'étape {etape} : {r.text[:300]}"
+        if not cfg.france_travail_id.startswith("PAR_"):
+            # Les identifiants client France Travail commencent par « PAR_ »
+            message += " (l'identifiant ne commence pas par PAR_ : codes inversés ?)"
+        return message
     except Exception as erreur:  # noqa: BLE001
         return type(erreur).__name__

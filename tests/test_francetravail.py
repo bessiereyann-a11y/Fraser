@@ -116,3 +116,17 @@ def test_base_vide(tmp_path):
     with connecter(tmp_path) as vide:
         assert emploi.resume(vide) is None
         assert emploi.repartition(vide, "metier") == []
+
+
+def test_jeton_essaie_aussi_l_en_tete_basic():
+    essais = []
+
+    def repondre(requete):
+        essais.append(requete.headers.get("Authorization", ""))
+        if len(essais) == 1:
+            return httpx.Response(400, json={"error": "invalid_client"})
+        return httpx.Response(200, json={"access_token": "abc"})
+
+    with _client(repondre) as c:
+        assert francetravail.jeton(c, "id", "secret") == "abc"
+    assert essais[0] == "" and essais[1].startswith("Basic ")

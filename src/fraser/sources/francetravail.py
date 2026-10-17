@@ -33,16 +33,21 @@ def jeton(c: httpx.Client, identifiant: str, secret: str) -> str:
         raise IdentifiantsManquants(
             "identifiants France Travail absents (FRANCE_TRAVAIL_ID et FRANCE_TRAVAIL_SECRET)"
         )
+    formulaire = {"grant_type": "client_credentials", "scope": SCOPE}
+    # Méthode de la documentation : identifiant et clé dans le formulaire
     r = c.post(
         URL_JETON,
         params={"realm": "/partenaire"},
-        data={
-            "grant_type": "client_credentials",
-            "client_id": identifiant,
-            "client_secret": secret,
-            "scope": SCOPE,
-        },
+        data={**formulaire, "client_id": identifiant, "client_secret": secret},
     )
+    if r.status_code in (400, 401) and "invalid_client" in r.text:
+        # Autre méthode standard OAuth : identifiant et clé dans l'en-tête (« Basic »)
+        r = c.post(
+            URL_JETON,
+            params={"realm": "/partenaire"},
+            data=formulaire,
+            auth=(identifiant, secret),
+        )
     r.raise_for_status()
     return r.json()["access_token"]
 
