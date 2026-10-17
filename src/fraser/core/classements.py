@@ -99,6 +99,36 @@ def volume_arxiv(con: duckdb.DuckDBPyConnection) -> list[tuple]:
     ).fetchall()
 
 
+def pays_qui_publient(con: duckdb.DuckDBPyConnection, jours: int = 30, n: int = 10) -> list[tuple]:
+    """Les pays qui signent le plus d'articles IA sur les `jours` derniers jours d'annonce."""
+    return con.execute(
+        """
+        SELECT pays, count(DISTINCT arxiv_id) AS nb_articles
+        FROM openalex_pays
+        WHERE jour_annonce > (SELECT max(jour_annonce) FROM openalex_pays) - ?::INTEGER
+        GROUP BY pays
+        ORDER BY nb_articles DESC, pays
+        LIMIT ?
+        """,
+        [jours, n],
+    ).fetchall()
+
+
+def labos_qui_publient(con: duckdb.DuckDBPyConnection, jours: int = 30, n: int = 10) -> list[tuple]:
+    """Les institutions qui signent le plus d'articles IA : [(nom, pays, type, nb_articles)]."""
+    return con.execute(
+        """
+        SELECT institution, any_value(pays), any_value(type), count(DISTINCT arxiv_id) AS nb
+        FROM openalex_institutions
+        WHERE jour_annonce > (SELECT max(jour_annonce) FROM openalex_institutions) - ?::INTEGER
+        GROUP BY institution
+        ORDER BY nb DESC, institution
+        LIMIT ?
+        """,
+        [jours, n],
+    ).fetchall()
+
+
 def jours_photographies(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
     """Combien de jours d'historique on a déjà pour chaque source."""
     return {

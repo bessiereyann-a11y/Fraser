@@ -26,6 +26,9 @@ jobs:
         run: uv run fraser collecter
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
+          FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       - name: Enregistrer les photos (même si une source est en panne)
         if: always()
         run: |

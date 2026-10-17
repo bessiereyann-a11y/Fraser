@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from fraser import photos
-from fraser.sources import arxiv, github, huggingface
+from fraser.sources import arxiv, francetravail, github, huggingface
 from fraser.storage.db import connecter
 
 EXEMPLES = Path(__file__).parent / "exemples"
@@ -51,6 +51,16 @@ def dossier(tmp_path, brut_hf, brut_github):
     )
 
     photos.ecrire(tmp_path, "arxiv", J2, arxiv.normaliser(exemple("arxiv_rss.xml"), J2))
+
+    offres = exemple("ft_offres.json")["resultats"]
+    photos.ecrire(tmp_path, "francetravail", J2, francetravail.normaliser({"IA": offres}, J2))
+    photos.ecrire(tmp_path, "francetravail", J1, francetravail.normaliser({"IA": offres[:1]}, J1))
+    photos.ecrire(
+        tmp_path,
+        "francetravail_total",
+        J2,
+        [{"jour": J2.isoformat(), "publiee_depuis_jours": 1, "total_offres": 1000}],
+    )
     return tmp_path
 
 
