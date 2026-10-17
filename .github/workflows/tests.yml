@@ -25,6 +25,7 @@ jobs:
       - run: uv sync --frozen
       - run: uv run fraser verifier
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
           FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
       - name: Collecte d'essai dans un dossier temporaire

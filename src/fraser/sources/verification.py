@@ -18,11 +18,21 @@ TESTS = {
 
 def verifier_sources() -> dict[str, str]:
     resultats = {}
+    jeton_github = charger_config().jeton_github
     with client(timeout=60) as c:  # arXiv met parfois 30 s à répondre
         for nom, url in TESTS.items():
+            # Sans jeton, la recherche GitHub est limitée par adresse IP, et les machines de
+            # GitHub Actions partagent leurs adresses : le test échoue au hasard (HTTP 403)
+            entetes = (
+                {"Authorization": f"Bearer {jeton_github}"}
+                if nom == "GitHub" and jeton_github
+                else {}
+            )
             try:
-                obtenir(c, url, pause_s=3.0)
+                obtenir(c, url, entetes=entetes, pause_s=3.0)
                 resultats[nom] = "OK"
+            except httpx.HTTPStatusError as erreur:
+                resultats[nom] = f"HTTP {erreur.response.status_code}"
             except Exception as erreur:  # noqa: BLE001
                 resultats[nom] = type(erreur).__name__
     resultats["France Travail"] = _verifier_france_travail()

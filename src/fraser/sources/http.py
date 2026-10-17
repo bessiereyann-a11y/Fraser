@@ -15,12 +15,17 @@ def client(timeout: float = 60.0, entetes: dict | None = None) -> httpx.Client:
 
 
 def obtenir(
-    c: httpx.Client, url: str, params: dict | None = None, essais: int = 3, pause_s: float = 5.0
+    c: httpx.Client,
+    url: str,
+    params: dict | None = None,
+    essais: int = 3,
+    pause_s: float = 5.0,
+    entetes: dict | None = None,
 ) -> httpx.Response:
     """GET avec nouvelles tentatives : les API publiques (arXiv surtout) sont souvent lentes."""
     for essai in range(1, essais + 1):
         try:
-            r = c.get(url, params=params)
+            r = c.get(url, params=params, headers=entetes)
             if r.status_code not in A_REESSAYER or essai == essais:
                 r.raise_for_status()
                 return r
