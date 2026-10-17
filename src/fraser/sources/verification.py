@@ -1,5 +1,7 @@
 """Vérifie que chaque source répond depuis la machine actuelle."""
 
+import httpx
+
 from fraser.config import charger_config
 from fraser.sources import francetravail
 from fraser.sources.http import client, obtenir
@@ -34,5 +36,10 @@ def _verifier_france_travail() -> str:
     try:
         francetravail.recuperer_total(cfg.france_travail_id, cfg.france_travail_secret, 1)
         return "OK"
+    except httpx.HTTPStatusError as erreur:
+        # Dit quelle étape échoue (jeton ou recherche) et pourquoi ; ne contient aucun secret
+        r = erreur.response
+        etape = "jeton" if "access_token" in str(r.url) else "recherche"
+        return f"HTTP {r.status_code} à l'étape {etape} : {r.text[:300]}"
     except Exception as erreur:  # noqa: BLE001
         return type(erreur).__name__
