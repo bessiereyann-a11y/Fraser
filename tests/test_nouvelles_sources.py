@@ -153,11 +153,17 @@ def test_un_compte_inconnu_est_a_classer(tmp_path):
         assert c.couverture_labos(c3) == 0.0
 
 
-def test_labos_csv_sans_doublon():
+def test_labos_csv_sans_doublon_et_un_seul_genre_par_labo():
     from fraser.storage.db import FICHIER_LABOS
 
-    comptes = [l.split(",")[0] for l in FICHIER_LABOS.read_text(encoding="utf-8").splitlines()[1:]]
+    lignes = [l.split(",") for l in FICHIER_LABOS.read_text(encoding="utf-8").splitlines()[1:]]
+    comptes = [l[0] for l in lignes]
     assert len(comptes) == len(set(comptes))
+    # Un labo n'a qu'un genre : sinon le classement le garderait ou l'écarterait au hasard
+    genres: dict[str, set[str]] = {}
+    for _compte, labo, _pays, genre in lignes:
+        genres.setdefault(labo, set()).add(genre)
+    assert {labo: g for labo, g in genres.items() if len(g) > 1} == {}
 
 
 def test_articles_par_semaine(con):

@@ -17,7 +17,7 @@ amazon,Amazon,US,createur
 autogluon,Amazon,US,createur
 ibm-granite,IBM,US,createur
 docling-project,IBM,US,createur
-RedHatAI,IBM,US,createur
+RedHatAI,Red Hat AI (IBM),US,reconditionneur
 deepseek-ai,DeepSeek,CN,createur
 zai-org,Zhipu AI,CN,createur
 MiniMaxAI,MiniMax,CN,createur
@@ -31,15 +31,15 @@ Systran,SYSTRAN,FR,createur
 HuggingFaceTB,Hugging Face,US,createur
 distilbert,Hugging Face,US,createur
 timm,Hugging Face,US,createur
-Xenova,Hugging Face,US,createur
-trl-internal-testing,Hugging Face,US,test
+Xenova,Xenova (Hugging Face),US,reconditionneur
+trl-internal-testing,Hugging Face (tests),US,test
 sentence-transformers,Sentence Transformers,,createur
 cross-encoder,Sentence Transformers,,createur
 stabilityai,Stability AI,GB,createur
 black-forest-labs,Black Forest Labs,DE,createur
 laion,LAION,DE,createur
 jinaai,Jina AI,DE,createur
-Qdrant,Qdrant,DE,createur
+Qdrant,Qdrant,DE,reconditionneur
 mixedbread-ai,Mixedbread,DE,createur
 EleutherAI,EleutherAI,US,createur
 allenai,Ai2,US,createur
@@ -55,8 +55,8 @@ ProsusAI,Prosus,NL,createur
 ISTA-DASLab,ISTA (Institut autrichien),AT,createur
 Helsinki-NLP,Université d'Helsinki,FI,createur
 cardiffnlp,Université de Cardiff,GB,createur
-Comfy-Org,Comfy Org,US,outil
-ggml-org,ggml (llama.cpp),,outil
+Comfy-Org,Comfy Org,US,reconditionneur
+ggml-org,ggml (llama.cpp),,reconditionneur
 unsloth,Unsloth,US,reconditionneur
 unslothai,Unsloth,US,reconditionneur
 lmstudio-community,LM Studio,US,reconditionneur
@@ -68,3 +68,19 @@ jonatasgrosman,jonatasgrosman,,particulier
 DavidAU,DavidAU,,particulier
 Kijai,Kijai,,particulier
 hexgrad,hexgrad,,particulier
+LiquidAI,Liquid AI,US,createur
+OpenMOSS-Team,Université Fudan (OpenMOSS),CN,createur
+coqui,Coqui,DE,createur
+audeering,audEERING,DE,createur
+poolside,poolside,,createur
+fishaudio,Fish Audio,,createur
+Bingsu,Bingsu,,particulier
+mudler,mudler,,particulier
+MahmoudAshraf,MahmoudAshraf,,particulier
+vikhyatk,vikhyatk,,particulier
+SamLowe,SamLowe,,particulier
+prithivMLmods,prithivMLmods,,particulier
+DeepBeepMeep,DeepBeepMeep,,particulier
+antirez,antirez,,particulier
+w11wo,w11wo,,particulier
+emilyalsentzer,emilyalsentzer,,particulier

@@ -48,7 +48,7 @@ Vue `lmarena_dernier_jour` : la dernière photo.
 | `compte` | Préfixe de l'identifiant du modèle (colonne `auteur` de `hf_modeles`) |
 | `labo` | Labo d'origine des modèles. Pour les comptes gérés par Hugging Face mais créés ailleurs (`google-bert`, `openai-community`), on garde le **créateur** (Google, OpenAI) |
 | `pays` | Pays du siège (code à 2 lettres), vide si incertain |
-| `genre` | `createur` (fabrique ses modèles), `reconditionneur` (republie les modèles des autres en versions compressées : unsloth, bartowski...), `outil`, `particulier`, `test` |
+| `genre` | `createur` (fabrique ses modèles), `reconditionneur` (republie les modèles des autres en versions compressées ou converties : unsloth, bartowski, Comfy-Org...), `particulier`, `test`. Un labo n'a qu'un genre : un compte reconditionneur d'un grand labo prend un nom à part (ex. « Xenova (Hugging Face) ») |
 
 Vues : `hf_modeles_labos` (chaque modèle de la dernière photo avec son labo ; un compte inconnu garde son nom et le genre `inconnu`) et `hf_labos_regroupes` (le classement par labo).
 
