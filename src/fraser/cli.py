@@ -35,9 +35,11 @@ def cmd_collecter(args) -> int:
 
     cfg = charger_config()
     print(f"Photo du {aujourd_hui().isoformat()} :")
-    bilan = collecter(cfg, args.sources or None)
+    bilan = collecter(cfg, args.sources or None, manquantes=args.manquantes)
     for nom, resultat in bilan.items():
-        if resultat == "en veille":
+        if resultat == "déjà faite":
+            print(f"  ✔️  {nom} : déjà photographiée aujourd'hui")
+        elif resultat == "en veille":
             print(f"  💤 {nom} : en veille (voir config/sources.json)")
         elif resultat == 0:
             print(f"  ➖ {nom} : rien de nouveau aujourd'hui ({RIEN_DE_NOUVEAU.get(nom, '?')})")
@@ -46,7 +48,11 @@ def cmd_collecter(args) -> int:
         else:
             print(f"  ❌ {nom} : {resultat}")
     print(f"Photos dans {cfg.dossier_photos}")
-    return 0 if all(isinstance(r, int) or r == "en veille" for r in bilan.values()) else 1
+    return (
+        0
+        if all(isinstance(r, int) or r in ("en veille", "déjà faite") for r in bilan.values())
+        else 1
+    )
 
 
 def cmd_podium(args) -> int:
@@ -155,6 +161,9 @@ def main(argv: list[str] | None = None) -> int:
     sous.add_parser("verifier", help="teste l'accès aux sources").set_defaults(f=cmd_verifier)
     p = sous.add_parser("collecter", help="prend la photo du jour de chaque source")
     p.add_argument("sources", nargs="*", choices=SOURCES)
+    p.add_argument(
+        "--manquantes", action="store_true", help="ne refait que les photos absentes aujourd'hui"
+    )
     p.set_defaults(f=cmd_collecter)
     p = sous.add_parser("podium", help="les classements de la course")
     p.add_argument("--jours", type=int, default=7, help="période de comparaison (défaut : 7)")

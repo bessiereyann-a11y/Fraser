@@ -43,3 +43,24 @@ def test_la_ligne_de_commande_connait_toutes_les_sources():
     from fraser import cli
 
     assert cli.SOURCES == list(collecte.SOURCES)
+
+
+def test_le_rattrapage_ne_refait_que_les_photos_absentes(tmp_path, monkeypatch):
+    appels = []
+
+    def photographe(nom):
+        def f(_cfg, _jour):
+            appels.append(nom)
+            return [{"x": 1}]
+
+        return f
+
+    for nom in ("huggingface", "github"):
+        monkeypatch.setitem(collecte.PHOTOGRAPHES, nom, photographe(nom))
+    cfg = replace(Config(), dossier_photos=tmp_path)
+    photos.ecrire(tmp_path, "huggingface", J2, [{"x": 0}])  # la nuit a marché pour Hugging Face
+
+    bilan = collecte.collecter(cfg, ["huggingface", "github"], J2, manquantes=True)
+
+    assert bilan == {"huggingface": collecte.DEJA_FAITE, "github": 1}
+    assert appels == ["github"]

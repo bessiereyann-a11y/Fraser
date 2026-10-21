@@ -4,6 +4,9 @@ name: Collecte quotidienne
 on:
   schedule:
     - cron: "17 4 * * *" # 4 h 17 UTC chaque jour (6 h 17 à Paris en été)
+    # Filet de sécurité : GitHub lance parfois la nuit avec plusieurs heures de retard, ou pas du tout.
+    # L'après-midi, on ne refait que les photos absentes (un jour raté = un trou définitif).
+    - cron: "17 14 * * *"
   workflow_dispatch: # bouton « Run workflow » pour lancer à la main
 
 permissions:
@@ -23,7 +26,7 @@ jobs:
       - run: uv sync --frozen
       - name: Photo du jour
         id: photo
-        run: uv run fraser collecter
+        run: uv run fraser collecter ${{ github.event.schedule == '17 14 * * *' && '--manquantes' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}

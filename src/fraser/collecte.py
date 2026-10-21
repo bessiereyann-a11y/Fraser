@@ -16,6 +16,8 @@ SOURCES = ("huggingface", "arxiv", "github", "openalex", "francetravail", "franc
 VIDE_POSSIBLE = {"arxiv", "openalex"}
 # Une source dont la section de config/sources.json porte "actif": false n'est pas photographiée
 EN_VEILLE = "en veille"
+# Passage de rattrapage (--manquantes) : une source déjà photographiée aujourd'hui n'est pas refaite
+DEJA_FAITE = "déjà faite"
 
 
 def aujourd_hui() -> date:
@@ -90,13 +92,26 @@ PHOTOGRAPHES: dict[str, Callable[[Config, date], list[dict]]] = {
 }
 
 
-def collecter(cfg: Config, sources: list[str] | None = None, jour: date | None = None) -> dict:
-    """Renvoie, pour chaque source, le nombre de lignes photographiées, EN_VEILLE, ou l'erreur."""
+def collecter(
+    cfg: Config,
+    sources: list[str] | None = None,
+    jour: date | None = None,
+    manquantes: bool = False,
+) -> dict:
+    """Renvoie, pour chaque source, le nombre de lignes photographiées, EN_VEILLE, DEJA_FAITE
+    ou l'erreur.
+
+    `manquantes` : le filet de sécurité de l'après-midi. Il ne refait que les photos absentes,
+    pour qu'un passage de nuit raté (ou une source en panne la nuit) ne laisse pas de trou.
+    """
     jour = jour or aujourd_hui()
     bilan: dict[str, int | str] = {}
     for nom in sources or SOURCES:
         if not cfg.sources().get(nom.removesuffix("_total"), {}).get("actif", True):
             bilan[nom] = EN_VEILLE
+            continue
+        if manquantes and photos.chemin(cfg.dossier_photos, nom, jour).exists():
+            bilan[nom] = DEJA_FAITE
             continue
         try:
             lignes = PHOTOGRAPHES[nom](cfg, jour)
