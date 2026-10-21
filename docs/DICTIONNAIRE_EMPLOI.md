@@ -35,3 +35,26 @@ Une ligne par photo : `total_offres`, le nombre de **toutes** les offres publié
 ## `departements_regions`
 
 Table fixe (`config/departements_regions.csv`) : les 101 départements et leur région. Les vues `ft_dernier_jour` et `ft_offres_uniques` y ajoutent déjà la colonne `region`.
+
+## Adzuna (`az_offres`, `az_volume`)
+
+*Ajouté le 21/10/2026, en attendant l'accès à l'API France Travail.* Adzuna est un moteur de recherche d'emploi qui rassemble des offres de nombreux sites. Mêmes mots-clés que France Travail (section `adzuna` de `config/sources.json`), offres publiées dans les dernières 24 h, au plus 2 pages de 50 offres par mot-clé (le compte gratuit limite le nombre d'appels par jour). La source est **en veille** (`"actif": false`) tant que les identifiants `ADZUNA_APP_ID` et `ADZUNA_APP_KEY` ne sont pas dans les secrets GitHub.
+
+Granularité de `az_offres` : une offre par photo. Vues : `az_dernier_jour` (dernière photo) et `az_offres_uniques` (chaque offre une seule fois).
+
+| Colonne | Sens | Pièges |
+|---|---|---|
+| `offre_id` | Identifiant Adzuna | Une même offre publiée sur plusieurs sites peut avoir plusieurs identifiants |
+| `intitule` | Titre de l'offre | |
+| `date_creation` | Date de publication sur Adzuna | |
+| `entreprise` | Nom affiché de l'employeur | Parfois un cabinet de recrutement, pas l'employeur réel |
+| `lieu` | Lieu tel qu'affiché | |
+| `region`, `departement` | 2e et 3e niveaux du découpage d'Adzuna | Les noms d'Adzuna (« Ile-de-France » sans accent) ne sont pas ceux de `departements_regions` ; `departement` est un nom, pas un numéro |
+| `categorie` | Catégorie Adzuna (« Emplois Informatique »...) | Bien plus large qu'un métier ROME |
+| `type_contrat`, `temps` | `permanent` / `contract`, `full_time` / `part_time` | Souvent vide |
+| `salaire_min`, `salaire_max` | Salaire annuel en euros | Si `salaire_estime` est vrai, c'est une **estimation d'Adzuna**, pas le chiffre de l'offre |
+| `description` | **Extrait** de l'offre (environ 500 caractères) | Ne pas compter des compétences dedans comme si c'était l'offre entière |
+| `url` | Lien vers l'offre | |
+| `mots_cles` | Les mots-clés qui ont trouvé l'offre | Comme France Travail : « IA » trouve aussi des offres sans lien avec l'IA |
+
+`az_volume` : une ligne par photo avec `total_offres`, toutes les offres Adzuna publiées sur la même période (le dénominateur).

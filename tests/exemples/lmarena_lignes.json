@@ -1,0 +1,6 @@
+[
+  {"model_name": "claude-opus-5", "organization": "Anthropic", "license": "Proprietary", "category": "overall", "rank": 1, "rating": 1502.3, "rating_lower": 1497.0, "rating_upper": 1507.1, "vote_count": 21034, "leaderboard_publish_date": "2026-10-14"},
+  {"model_name": "gemini-3-pro", "organization": "Google", "license": "Proprietary", "category": "overall", "rank": 2, "rating": 1498.8, "rating_lower": 1494.2, "rating_upper": 1503.0, "vote_count": 30551, "leaderboard_publish_date": "2026-10-14"},
+  {"model_name": "mistral-large-3", "organization": "Mistral", "license": "Apache 2.0", "category": "overall", "rank": 9, "rating": 1431.0, "rating_lower": 1425.0, "rating_upper": 1436.0, "vote_count": 8000, "leaderboard_publish_date": "2026-10-14"},
+  {"model_name": "mistral-large-3", "organization": "Mistral", "license": "Apache 2.0", "category": "french", "rank": 1, "rating": 1480.0, "rating_lower": 1470.0, "rating_upper": 1490.0, "vote_count": 900, "leaderboard_publish_date": "2026-10-14"}
+]

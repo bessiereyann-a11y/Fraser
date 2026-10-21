@@ -9,7 +9,13 @@ from fraser.storage.db import connecter
 
 
 def test_historique(con):
-    assert c.jours_photographies(con) == {"hf_modeles": 2, "arxiv_articles": 1, "github_depots": 2}
+    assert c.jours_photographies(con) == {
+        "hf_modeles": 2,
+        "hf_papiers": 0,
+        "arxiv_articles": 1,
+        "github_depots": 2,
+        "lmarena": 0,
+    }
 
 
 def test_podium_suit_le_rang_tendance(con):
@@ -50,11 +56,11 @@ def test_base_vide_ne_plante_pas(tmp_path):
     with connecter(tmp_path) as vide:
         assert c.podium_modeles(vide) == []
         assert c.progression(vide, "etoiles") == []
-        assert c.jours_photographies(vide) == {
-            "hf_modeles": 0,
-            "arxiv_articles": 0,
-            "github_depots": 0,
-        }
+        assert set(c.jours_photographies(vide).values()) == {0}
+        assert c.labos_regroupes(vide) == []
+        assert c.papiers_populaires(vide) == []
+        assert c.arene(vide, "overall") == []
+        assert c.articles_par_semaine(vide) == []
 
 
 def test_calculs_de_dates_en_utc_quel_que_soit_le_fuseau_de_la_machine(dossier):

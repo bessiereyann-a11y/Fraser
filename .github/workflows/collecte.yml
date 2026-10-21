@@ -31,13 +31,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
           FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+      - name: Récap de la semaine (le lundi seulement)
+        if: always()
+        run: |
+          if [ "$(date -u +%u)" = 1 ]; then uv run fraser semaine --ecrire; fi
       - name: Enregistrer les photos (même si une source est en panne)
         if: always()
         run: |
           git config user.name "fraser-collecte"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add donnees/photos
+          git add donnees/photos rapports
           if git diff --cached --quiet; then
             echo "Aucune nouvelle photo."
           else

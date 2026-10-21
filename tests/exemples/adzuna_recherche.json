@@ -1,0 +1,31 @@
+{
+  "count": 2,
+  "results": [
+    {
+      "id": "4123456789",
+      "title": "Data Analyst IA (H/F)",
+      "created": "2026-10-20T08:12:00Z",
+      "company": {"display_name": "Exemple Conseil"},
+      "location": {"display_name": "Lyon, Rhône", "area": ["France", "Auvergne-Rhône-Alpes", "Rhône", "Lyon"]},
+      "category": {"label": "Emplois Informatique", "tag": "it-jobs"},
+      "contract_type": "permanent",
+      "contract_time": "full_time",
+      "salary_min": 38000,
+      "salary_max": 45000,
+      "salary_is_predicted": "0",
+      "description": "Vous analysez les données de nos clients avec Python et SQL...",
+      "redirect_url": "https://www.adzuna.fr/details/4123456789"
+    },
+    {
+      "id": 4999999999,
+      "title": "Ingénieur Machine Learning",
+      "created": "2026-10-20T10:00:00Z",
+      "company": {"display_name": "Start-up IA"},
+      "location": {"display_name": "Paris", "area": ["France", "Ile-de-France"]},
+      "category": {"label": "Emplois Informatique"},
+      "salary_min": 55000,
+      "salary_is_predicted": "1",
+      "redirect_url": "https://www.adzuna.fr/details/4999999999"
+    }
+  ]
+}

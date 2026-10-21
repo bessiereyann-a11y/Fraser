@@ -12,7 +12,9 @@ uv run pytest            # tous les tests doivent être verts
 uv run fraser verifier   # teste l'accès aux sources depuis ta machine
 git pull                 # récupère les photos prises chaque nuit par GitHub
 uv run fraser podium     # les classements de la course
-uv run fraser emploi     # les offres d'emploi IA et data en France (France Travail)
+uv run fraser emploi     # les offres d'emploi IA et data en France (Adzuna, France Travail)
+uv run fraser semaine    # le récap de la semaine, en Markdown (GitHub l'écrit chaque lundi dans rapports/)
+uv run fraser labos      # les comptes Hugging Face à classer dans config/labos.csv
 uv run fraser sql "SELECT tache, count(*) FROM hf_dernier_jour GROUP BY tache ORDER BY 2 DESC"
 uv run fraser sql requetes/exercice_06.sql   # ou une requête rangée dans un fichier (voir requetes/README.md)
 ```
@@ -36,14 +38,19 @@ Plus la collecte tourne longtemps, plus les tendances deviennent riches. DuckDB 
 | Source | Ce qu'on photographie | Table SQL |
 |---|---|---|
 | [Hugging Face Hub](https://huggingface.co/models) | Les 500 modèles en tendance et les 1 000 plus téléchargés | `hf_modeles` |
+| [Hugging Face Daily Papers](https://huggingface.co/papers) | Les articles IA mis en avant la veille par la communauté, avec leurs votes | `hf_papiers` |
+| [LMArena](https://lmarena.ai) | Le classement des chatbots par votes à l'aveugle (jeu de données ouvert sur Hugging Face) | `lmarena` |
 | [arXiv](https://arxiv.org) | Tous les articles annoncés du jour en IA (cs.AI, cs.LG, cs.CL, cs.CV), via le flux RSS | `arxiv_articles` |
 | [GitHub](https://github.com/topics/llm) | Les 100 projets les plus étoilés et les 100 nouveaux de chaque sujet IA | `github_depots` |
 | [OpenAlex](https://openalex.org) | Les pays et les labos des auteurs des articles arXiv annoncés il y a 4 à 14 jours | `openalex_articles` |
 | [France Travail](https://francetravail.io/data/api/offres-emploi) | Les offres IA et data publiées en 24 h (une recherche par mot-clé), et le total de toutes les offres | `ft_offres`, `ft_volume` |
+| [Adzuna](https://developer.adzuna.com) | Les offres IA et data publiées en 24 h sur de nombreux sites d'emploi (une recherche par mot-clé), et le total | `az_offres`, `az_volume` |
 
-Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md), [docs/DICTIONNAIRE_OPENALEX.md](docs/DICTIONNAIRE_OPENALEX.md) et, pour l'emploi, [docs/DICTIONNAIRE_EMPLOI.md](docs/DICTIONNAIRE_EMPLOI.md).
+Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md), [docs/DICTIONNAIRE_OPENALEX.md](docs/DICTIONNAIRE_OPENALEX.md), [docs/DICTIONNAIRE_CLASSEMENTS.md](docs/DICTIONNAIRE_CLASSEMENTS.md) (Daily Papers, LMArena, labos regroupés) et, pour l'emploi, [docs/DICTIONNAIRE_EMPLOI.md](docs/DICTIONNAIRE_EMPLOI.md).
 
 France Travail est **en veille** (`"actif": false` dans `config/sources.json`) : depuis 2026, son API « Offres d'emploi » n'est accessible que sur demande. Le jour où l'accès est accordé, il suffit de passer `actif` à `true`.
+
+Adzuna est aussi **en veille** en attendant ses identifiants (gratuits, sur developer.adzuna.com) : `ADZUNA_APP_ID` et `ADZUNA_APP_KEY`, dans `.env` et dans les secrets GitHub, puis `actif` à `true`.
 
 France Travail demande des identifiants (gratuits, sur francetravail.io) : `FRANCE_TRAVAIL_ID` et `FRANCE_TRAVAIL_SECRET`, dans `.env` sur ta machine et dans les secrets GitHub pour la collecte de nuit.
 
@@ -67,5 +74,5 @@ Règle d'or : toute l'intelligence vit dans `core/`. La ligne de commande, puis 
 
 ## Automatisation
 
-- **Collecte quotidienne** (`.github/workflows/collecte.yml`) : chaque nuit à 4 h 17 UTC, GitHub lance `fraser collecter` et enregistre les photos dans le dépôt. Lancement manuel possible depuis l'onglet *Actions* → *Collecte quotidienne* → *Run workflow*.
+- **Collecte quotidienne** (`.github/workflows/collecte.yml`) : chaque nuit à 4 h 17 UTC, GitHub lance `fraser collecter` et enregistre les photos dans le dépôt. Filet de sécurité à 14 h 17 UTC : `fraser collecter --manquantes` ne refait que les photos absentes du jour (GitHub lance parfois la nuit avec des heures de retard, et un jour raté laisse un trou définitif). Le lundi, il écrit aussi le récap de la semaine dans `rapports/`. Lancement manuel possible depuis l'onglet *Actions* → *Collecte quotidienne* → *Run workflow*.
 - **Tests** (`.github/workflows/tests.yml`) : à chaque modification, lint, tests et une vraie collecte d'essai.
