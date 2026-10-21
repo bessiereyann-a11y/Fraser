@@ -1,0 +1,22 @@
+[
+  {
+    "paper": {
+      "id": "2610.11111",
+      "title": "Agents that Check Their Own SQL",
+      "upvotes": 42,
+      "authors": [{"name": "A. Martin"}, {"name": "B. Durand"}],
+      "publishedAt": "2026-10-15T17:59:00.000Z",
+      "organization": {"name": "mistralai", "fullname": "Mistral AI"},
+      "githubRepo": "https://github.com/exemple/sql-agents",
+      "githubStars": 120,
+      "ai_keywords": ["agents", "SQL"]
+    },
+    "title": "Agents that Check Their Own SQL",
+    "numComments": 3
+  },
+  {
+    "paper": {"id": "2610.22222", "title": "Tiny Models, Big Benchmarks", "upvotes": 7, "authors": []},
+    "numComments": 0
+  },
+  {"title": "Sans identifiant : ignoré", "paper": {}}
+]

@@ -3,12 +3,21 @@
     "nb_tendance": 500,
     "nb_telechargements": 1000
   },
+  "hf_papiers": {
+    "limite": 100
+  },
   "arxiv": {
     "categories": ["cs.AI", "cs.LG", "cs.CL", "cs.CV"]
   },
   "github": {
     "sujets": ["llm", "generative-ai", "ai-agents", "machine-learning", "deep-learning"],
     "fenetre_nouveaux_jours": 30
+  },
+  "lmarena": {
+    "jeu": "lmarena-ai/leaderboard-dataset",
+    "config": "text",
+    "partie": "latest",
+    "categorie_principale": "overall"
   },
   "openalex": {
     "delai_min_jours": 4,
@@ -21,5 +30,14 @@
       "computer vision", "MLOps", "data scientist", "data analyst", "data engineer"
     ],
     "publiee_depuis_jours": 1
+  },
+  "adzuna": {
+    "actif": false,
+    "mots_cles": [
+      "intelligence artificielle", "IA", "machine learning", "deep learning", "LLM", "NLP",
+      "computer vision", "MLOps", "data scientist", "data analyst", "data engineer"
+    ],
+    "publiee_depuis_jours": 1,
+    "pages_max": 2
   }
 }

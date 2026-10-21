@@ -129,9 +129,98 @@ def labos_qui_publient(con: duckdb.DuckDBPyConnection, jours: int = 30, n: int =
     ).fetchall()
 
 
+def labos_regroupes(
+    con: duckdb.DuckDBPyConnection, n: int = 10, avec_reconditionneurs: bool = False
+) -> list[tuple]:
+    """Les labos d'origine (plusieurs comptes regroupés) les plus téléchargés sur 30 jours :
+    [(labo, pays, genre, nb_comptes, telechargements_30j)]."""
+    return con.execute(
+        """
+        SELECT labo, pays, genre, nb_comptes, telechargements_30j
+        FROM hf_labos_regroupes
+        WHERE ? OR genre <> 'reconditionneur'
+        ORDER BY telechargements_30j DESC NULLS LAST, labo
+        LIMIT ?
+        """,
+        [avec_reconditionneurs, n],
+    ).fetchall()
+
+
+def comptes_a_classer(con: duckdb.DuckDBPyConnection, n: int = 20) -> list[tuple]:
+    """Les comptes absents de config/labos.csv, les plus téléchargés d'abord :
+    [(compte, nb_modeles, telechargements_30j)]. C'est la liste à compléter à la main."""
+    return con.execute(
+        """
+        SELECT auteur, count(*), sum(telechargements_30j) AS t
+        FROM hf_modeles_labos
+        WHERE genre = 'inconnu'
+        GROUP BY auteur
+        ORDER BY t DESC NULLS LAST, auteur
+        LIMIT ?
+        """,
+        [n],
+    ).fetchall()
+
+
+def couverture_labos(con: duckdb.DuckDBPyConnection) -> float | None:
+    """La part des téléchargements dont on connaît le labo (entre 0 et 1)."""
+    return con.execute(
+        "SELECT coalesce(sum(telechargements_30j) FILTER (WHERE genre <> 'inconnu'), 0) "
+        "/ nullif(sum(telechargements_30j), 0) FROM hf_modeles_labos"
+    ).fetchone()[0]
+
+
+def papiers_populaires(con: duckdb.DuckDBPyConnection, jours: int = 7, n: int = 10) -> list[tuple]:
+    """Les articles Daily Papers les plus votés sur les `jours` derniers jours :
+    [(arxiv_id, titre, votes, jour_papiers)]."""
+    return con.execute(
+        """
+        SELECT arxiv_id, titre, votes, jour_papiers
+        FROM hf_papiers_uniques
+        WHERE jour_papiers > (SELECT max(jour_papiers) FROM hf_papiers_uniques) - ?::INTEGER
+        ORDER BY votes DESC NULLS LAST, arxiv_id
+        LIMIT ?
+        """,
+        [jours, n],
+    ).fetchall()
+
+
+def arene(con: duckdb.DuckDBPyConnection, categorie: str, n: int = 10) -> list[tuple]:
+    """Le haut du classement LMArena d'une catégorie :
+    [(rang, modele, organisation, score, nb_votes, publie_le)]."""
+    return con.execute(
+        """
+        SELECT rang, modele, organisation, score, nb_votes, publie_le
+        FROM lmarena_dernier_jour
+        WHERE categorie = ?
+        ORDER BY score DESC NULLS LAST, modele
+        LIMIT ?
+        """,
+        [categorie, n],
+    ).fetchall()
+
+
+def articles_par_semaine(con: duckdb.DuckDBPyConnection) -> list[tuple]:
+    """Les nouveaux articles IA (sans doublon entre catégories) des deux dernières semaines
+    glissantes : [(semaine, nb_articles)], la plus récente d'abord (0 = les 7 derniers jours)."""
+    return con.execute(
+        """
+        WITH a AS (
+            SELECT DISTINCT arxiv_id, jour_annonce FROM arxiv_articles
+            WHERE type_annonce IN ('new', 'cross')
+        )
+        SELECT (max_j - jour_annonce) // 7 AS semaine, count(DISTINCT arxiv_id)
+        FROM a, (SELECT max(jour_annonce) AS max_j FROM a)
+        GROUP BY semaine
+        HAVING semaine < 2
+        ORDER BY semaine
+        """
+    ).fetchall()
+
+
 def jours_photographies(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
     """Combien de jours d'historique on a déjà pour chaque source."""
     return {
         t: con.execute(f"SELECT count(DISTINCT jour) FROM {t}").fetchone()[0]
-        for t in ("hf_modeles", "arxiv_articles", "github_depots")
+        for t in ("hf_modeles", "hf_papiers", "arxiv_articles", "github_depots", "lmarena")
     }

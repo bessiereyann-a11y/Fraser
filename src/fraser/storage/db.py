@@ -11,6 +11,8 @@ import duckdb
 DOSSIER_SQL = Path(__file__).parent / "sql"
 # Table de correspondance fixe (pas une photo) : département -> région
 FICHIER_REGIONS = Path(__file__).resolve().parents[3] / "config" / "departements_regions.csv"
+# Table remplie à la main : compte Hugging Face -> labo d'origine, pays et genre
+FICHIER_LABOS = Path(__file__).resolve().parents[3] / "config" / "labos.csv"
 
 # Nom de la table SQL -> (dossier de photos, colonnes et types)
 TABLES: dict[str, tuple[str, dict[str, str]]] = {
@@ -28,6 +30,40 @@ TABLES: dict[str, tuple[str, dict[str, str]]] = {
             "cree_le": "TIMESTAMPTZ",
             "rang_tendance": "INTEGER",
             "rang_telechargements": "INTEGER",
+        },
+    ),
+    "hf_papiers": (
+        "hf_papiers",
+        {
+            "jour": "DATE",
+            "jour_papiers": "DATE",
+            "rang": "INTEGER",
+            "arxiv_id": "VARCHAR",
+            "titre": "VARCHAR",
+            "votes": "INTEGER",
+            "nb_commentaires": "INTEGER",
+            "nb_auteurs": "INTEGER",
+            "publie_le": "TIMESTAMPTZ",
+            "organisation": "VARCHAR",
+            "depot_github": "VARCHAR",
+            "etoiles_github": "INTEGER",
+            "mots_cles_ia": "VARCHAR[]",
+        },
+    ),
+    "lmarena": (
+        "lmarena",
+        {
+            "jour": "DATE",
+            "modele": "VARCHAR",
+            "organisation": "VARCHAR",
+            "licence": "VARCHAR",
+            "categorie": "VARCHAR",
+            "rang": "INTEGER",
+            "score": "DOUBLE",
+            "score_bas": "DOUBLE",
+            "score_haut": "DOUBLE",
+            "nb_votes": "BIGINT",
+            "publie_le": "VARCHAR",
         },
     ),
     "arxiv_articles": (
@@ -98,6 +134,32 @@ TABLES: dict[str, tuple[str, dict[str, str]]] = {
         "francetravail_total",
         {"jour": "DATE", "publiee_depuis_jours": "INTEGER", "total_offres": "BIGINT"},
     ),
+    "az_offres": (
+        "adzuna",
+        {
+            "jour": "DATE",
+            "offre_id": "VARCHAR",
+            "intitule": "VARCHAR",
+            "date_creation": "TIMESTAMPTZ",
+            "entreprise": "VARCHAR",
+            "lieu": "VARCHAR",
+            "region": "VARCHAR",
+            "departement": "VARCHAR",
+            "categorie": "VARCHAR",
+            "type_contrat": "VARCHAR",
+            "temps": "VARCHAR",
+            "salaire_min": "DOUBLE",
+            "salaire_max": "DOUBLE",
+            "salaire_estime": "BOOLEAN",
+            "description": "VARCHAR",
+            "url": "VARCHAR",
+            "mots_cles": "VARCHAR[]",
+        },
+    ),
+    "az_volume": (
+        "adzuna_total",
+        {"jour": "DATE", "publiee_depuis_jours": "INTEGER", "total_offres": "BIGINT"},
+    ),
 }
 
 
@@ -124,6 +186,11 @@ def connecter(dossier_photos: Path) -> duckdb.DuckDBPyConnection:
         "CREATE TABLE departements_regions AS SELECT * FROM read_csv(?, header = true, "
         "columns = {'departement': 'VARCHAR', 'region': 'VARCHAR'})",
         [FICHIER_REGIONS.as_posix()],
+    )
+    con.execute(
+        "CREATE TABLE labos AS SELECT * FROM read_csv(?, header = true, columns = "
+        "{'compte': 'VARCHAR', 'labo': 'VARCHAR', 'pays': 'VARCHAR', 'genre': 'VARCHAR'})",
+        [FICHIER_LABOS.as_posix()],
     )
     for script in sorted(DOSSIER_SQL.glob("*.sql")):
         con.execute(script.read_text(encoding="utf-8"))

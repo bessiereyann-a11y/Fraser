@@ -8,14 +8,37 @@ from datetime import UTC, date, datetime
 
 from fraser import photos
 from fraser.config import Config
-from fraser.sources import arxiv, francetravail, github, huggingface, openalex
+from fraser.sources import (
+    adzuna,
+    arxiv,
+    francetravail,
+    github,
+    hf_papiers,
+    huggingface,
+    lmarena,
+    openalex,
+)
 
-SOURCES = ("huggingface", "arxiv", "github", "openalex", "francetravail", "francetravail_total")
+SOURCES = (
+    "huggingface",
+    "hf_papiers",
+    "arxiv",
+    "github",
+    "lmarena",
+    "openalex",
+    "francetravail",
+    "francetravail_total",
+    "adzuna",
+    "adzuna_total",
+)
 # Sources qui peuvent légitimement ne rien renvoyer (arXiv n'annonce rien le week-end)
-# (OpenAlex aussi : rien à demander tant que les photos arXiv sont trop récentes)
-VIDE_POSSIBLE = {"arxiv", "openalex"}
+# (OpenAlex aussi : rien à demander tant que les photos arXiv sont trop récentes ;
+# Daily Papers : peu ou pas d'articles mis en avant certains week-ends)
+VIDE_POSSIBLE = {"arxiv", "openalex", "hf_papiers"}
 # Une source dont la section de config/sources.json porte "actif": false n'est pas photographiée
 EN_VEILLE = "en veille"
+# Passage de rattrapage (--manquantes) : une source déjà photographiée aujourd'hui n'est pas refaite
+DEJA_FAITE = "déjà faite"
 
 
 def aujourd_hui() -> date:
@@ -27,6 +50,31 @@ def _photo_huggingface(cfg: Config, jour: date) -> list[dict]:
     return huggingface.normaliser(
         huggingface.recuperer(r["nb_tendance"], r["nb_telechargements"]), jour
     )
+
+
+def _photo_hf_papiers(cfg: Config, jour: date) -> list[dict]:
+    veille = hf_papiers.jour_a_photographier(jour)
+    brut = hf_papiers.recuperer(veille, cfg.sources()["hf_papiers"]["limite"])
+    return hf_papiers.normaliser(brut, jour, veille)
+
+
+def _photo_lmarena(cfg: Config, jour: date) -> list[dict]:
+    r = cfg.sources()["lmarena"]
+    return lmarena.normaliser(lmarena.recuperer(r["jeu"], r["config"], r["partie"]), jour)
+
+
+def _photo_adzuna(cfg: Config, jour: date) -> list[dict]:
+    r = cfg.sources()["adzuna"]
+    brut = adzuna.recuperer(
+        cfg.adzuna_id, cfg.adzuna_cle, r["mots_cles"], r["publiee_depuis_jours"], r["pages_max"]
+    )
+    return adzuna.normaliser(brut, jour)
+
+
+def _photo_adzuna_total(cfg: Config, jour: date) -> list[dict]:
+    depuis = cfg.sources()["adzuna"]["publiee_depuis_jours"]
+    total = adzuna.recuperer_total(cfg.adzuna_id, cfg.adzuna_cle, depuis)
+    return [{"jour": jour.isoformat(), "publiee_depuis_jours": depuis, "total_offres": total}]
 
 
 def _photo_arxiv(cfg: Config, jour: date) -> list[dict]:
@@ -82,21 +130,38 @@ def _photo_openalex(cfg: Config, jour: date) -> list[dict]:
 
 PHOTOGRAPHES: dict[str, Callable[[Config, date], list[dict]]] = {
     "huggingface": _photo_huggingface,
+    "hf_papiers": _photo_hf_papiers,
     "arxiv": _photo_arxiv,
     "github": _photo_github,
+    "lmarena": _photo_lmarena,
     "openalex": _photo_openalex,
     "francetravail": _photo_francetravail,
     "francetravail_total": _photo_francetravail_total,
+    "adzuna": _photo_adzuna,
+    "adzuna_total": _photo_adzuna_total,
 }
 
 
-def collecter(cfg: Config, sources: list[str] | None = None, jour: date | None = None) -> dict:
-    """Renvoie, pour chaque source, le nombre de lignes photographiées, EN_VEILLE, ou l'erreur."""
+def collecter(
+    cfg: Config,
+    sources: list[str] | None = None,
+    jour: date | None = None,
+    manquantes: bool = False,
+) -> dict:
+    """Renvoie, pour chaque source, le nombre de lignes photographiées, EN_VEILLE, DEJA_FAITE
+    ou l'erreur.
+
+    `manquantes` : le filet de sécurité de l'après-midi. Il ne refait que les photos absentes,
+    pour qu'un passage de nuit raté (ou une source en panne la nuit) ne laisse pas de trou.
+    """
     jour = jour or aujourd_hui()
     bilan: dict[str, int | str] = {}
     for nom in sources or SOURCES:
         if not cfg.sources().get(nom.removesuffix("_total"), {}).get("actif", True):
             bilan[nom] = EN_VEILLE
+            continue
+        if manquantes and photos.chemin(cfg.dossier_photos, nom, jour).exists():
+            bilan[nom] = DEJA_FAITE
             continue
         try:
             lignes = PHOTOGRAPHES[nom](cfg, jour)

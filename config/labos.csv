@@ -1,0 +1,70 @@
+compte,labo,pays,genre
+Qwen,Alibaba,CN,createur
+Alibaba-NLP,Alibaba,CN,createur
+BAAI,BAAI (Académie de Pékin pour l'IA),CN,createur
+google,Google,US,createur
+google-bert,Google,US,createur
+google-t5,Google,US,createur
+openai,OpenAI,US,createur
+openai-community,OpenAI,US,createur
+facebook,Meta,US,createur
+FacebookAI,Meta,US,createur
+meta-llama,Meta,US,createur
+microsoft,Microsoft,US,createur
+intfloat,Microsoft,US,createur
+nvidia,NVIDIA,US,createur
+amazon,Amazon,US,createur
+autogluon,Amazon,US,createur
+ibm-granite,IBM,US,createur
+docling-project,IBM,US,createur
+RedHatAI,IBM,US,createur
+deepseek-ai,DeepSeek,CN,createur
+zai-org,Zhipu AI,CN,createur
+MiniMaxAI,MiniMax,CN,createur
+tencent,Tencent,CN,createur
+PaddlePaddle,Baidu,CN,createur
+openbmb,OpenBMB,CN,createur
+IDEA-Research,IDEA,CN,createur
+mistralai,Mistral AI,FR,createur
+pyannote,pyannoteAI,FR,createur
+Systran,SYSTRAN,FR,createur
+HuggingFaceTB,Hugging Face,US,createur
+distilbert,Hugging Face,US,createur
+timm,Hugging Face,US,createur
+Xenova,Hugging Face,US,createur
+trl-internal-testing,Hugging Face,US,test
+sentence-transformers,Sentence Transformers,,createur
+cross-encoder,Sentence Transformers,,createur
+stabilityai,Stability AI,GB,createur
+black-forest-labs,Black Forest Labs,DE,createur
+laion,LAION,DE,createur
+jinaai,Jina AI,DE,createur
+Qdrant,Qdrant,DE,createur
+mixedbread-ai,Mixedbread,DE,createur
+EleutherAI,EleutherAI,US,createur
+allenai,Ai2,US,createur
+nomic-ai,Nomic AI,US,createur
+answerdotai,Answer.AI,US,createur
+Snowflake,Snowflake,US,createur
+Salesforce,Salesforce,US,createur
+thinkingmachines,Thinking Machines Lab,US,createur
+argmaxinc,Argmax,US,createur
+datalab-to,Datalab,US,createur
+Lightricks,Lightricks,IL,createur
+ProsusAI,Prosus,NL,createur
+ISTA-DASLab,ISTA (Institut autrichien),AT,createur
+Helsinki-NLP,Université d'Helsinki,FI,createur
+cardiffnlp,Université de Cardiff,GB,createur
+Comfy-Org,Comfy Org,US,outil
+ggml-org,ggml (llama.cpp),,outil
+unsloth,Unsloth,US,reconditionneur
+unslothai,Unsloth,US,reconditionneur
+lmstudio-community,LM Studio,US,reconditionneur
+mlx-community,Communauté MLX,,reconditionneur
+mradermacher,mradermacher,,reconditionneur
+bartowski,bartowski,,reconditionneur
+huihui-ai,huihui-ai,,reconditionneur
+jonatasgrosman,jonatasgrosman,,particulier
+DavidAU,DavidAU,,particulier
+Kijai,Kijai,,particulier
+hexgrad,hexgrad,,particulier

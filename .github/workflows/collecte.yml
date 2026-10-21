@@ -4,6 +4,9 @@ name: Collecte quotidienne
 on:
   schedule:
     - cron: "17 4 * * *" # 4 h 17 UTC chaque jour (6 h 17 à Paris en été)
+    # Filet de sécurité : GitHub lance parfois la nuit avec plusieurs heures de retard, ou pas du tout.
+    # L'après-midi, on ne refait que les photos absentes (un jour raté = un trou définitif).
+    - cron: "17 14 * * *"
   workflow_dispatch: # bouton « Run workflow » pour lancer à la main
 
 permissions:
@@ -23,18 +26,24 @@ jobs:
       - run: uv sync --frozen
       - name: Photo du jour
         id: photo
-        run: uv run fraser collecter
+        run: uv run fraser collecter ${{ github.event.schedule == '17 14 * * *' && '--manquantes' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
           FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+      - name: Récap de la semaine (le lundi seulement)
+        if: always()
+        run: |
+          if [ "$(date -u +%u)" = 1 ]; then uv run fraser semaine --ecrire; fi
       - name: Enregistrer les photos (même si une source est en panne)
         if: always()
         run: |
           git config user.name "fraser-collecte"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add donnees/photos
+          git add donnees/photos rapports
           if git diff --cached --quiet; then
             echo "Aucune nouvelle photo."
           else
