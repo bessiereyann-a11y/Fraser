@@ -3,7 +3,7 @@
   "Python": ["python"],
   "SQL": ["sql", "postgresql", "mysql"],
   "R": ["rstudio", "tidyverse"],
-  "Excel": ["excel"],
+  "Excel": ["microsoft excel", "ms excel", "excel spreadsheet", "advanced excel", "excel skills"],
   "Power BI": ["power bi", "powerbi"],
   "Tableau": ["tableau software", "tableau desktop"],
   "Looker": ["looker"],

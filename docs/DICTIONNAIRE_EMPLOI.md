@@ -61,4 +61,8 @@ Granularité de `rec_offres` : une offre ouverte par photo. Une offre reste dans
 
 Vues : `rec_dernier_jour` (les offres ouvertes à la dernière photo) et `rec_offres_uniques` (chaque offre une fois, avec `premier_jour` et `dernier_jour` où on l'a vue).
 
+Piège trouvé au premier essai (26/10) : « excel » seul comptait aussi le verbe anglais *to excel* (« you excel at… ») et sortait dans 28 % des offres. Le mot est maintenant cherché dans des expressions comme « Microsoft Excel ». Garde ce réflexe pour chaque compétence : un mot court ou courant donne des faux positifs.
+
+**Entreprises à retrouver** (leur identifiant ne répondait pas au premier essai, retirées de la liste) : Alan, Algolia, Back Market, BlaBlaCar, Contentsquare, Criteo, Google DeepMind, Owkin, Pigment, Runway, Spendesk. Pour en ajouter une : ouvre sa page « Carrières », clique sur une offre et regarde l'adresse. `boards.greenhouse.io/<id>` ou `job-boards.greenhouse.io/<id>` donne `greenhouse`, `jobs.lever.co/<id>` donne `lever` (`jobs.eu.lever.co` donne `lever_eu`), `jobs.ashbyhq.com/<id>` donne `ashby`, et `apply.workable.com/<id>` donne `workable`. Une entreprise sur un autre outil (Welcome to the Jungle, SmartRecruiters…) ne peut pas encore être suivie.
+
 Piège de couverture : ce n'est **pas** le marché de l'emploi français. Ce sont les offres d'une liste choisie d'entreprises, surtout américaines, à lire comme « qui recrute dans la course à l'IA, et sur quelles compétences ».
