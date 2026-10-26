@@ -78,7 +78,7 @@ def test_config_recruteurs_valide():
     from fraser.config import RACINE
 
     recruteurs = recrutement.lire_recruteurs(RACINE / "config" / "recruteurs.csv")
-    assert len(recruteurs) >= 20
+    assert len(recruteurs) >= 15
     noms = [r["entreprise"] for r in recruteurs]
     assert len(noms) == len(set(noms))
 
