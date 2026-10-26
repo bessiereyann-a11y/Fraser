@@ -7,7 +7,15 @@ from pathlib import Path
 import pytest
 
 from fraser import photos
-from fraser.sources import arxiv, francetravail, github, huggingface
+from fraser.sources import (
+    arxiv,
+    francetravail,
+    github,
+    hf_papiers,
+    huggingface,
+    lmarena,
+    recrutement,
+)
 from fraser.storage.db import connecter
 
 EXEMPLES = Path(__file__).parent / "exemples"
@@ -68,3 +76,34 @@ def dossier(tmp_path, brut_hf, brut_github):
 def con(dossier):
     with connecter(dossier) as c:
         yield c
+
+
+COMPETENCES = {"Python": ["python"], "SQL": ["sql"], "LLM": ["llm", "large language model"]}
+
+
+def reponses_ats() -> dict:
+    """Une réponse par outil de recrutement, sous la forme rendue par recrutement.recuperer."""
+    r = exemple("ats_reponses.json")
+    return {
+        "Anthropic": ({"ats": "greenhouse", "pays": "US"}, r["greenhouse"]),
+        "Mistral AI": ({"ats": "lever_eu", "pays": "FR"}, r["lever"]),
+        "OpenAI": ({"ats": "ashby", "pays": "US"}, r["ashby"]),
+        "Hugging Face": ({"ats": "workable", "pays": "US"}, r["workable"]),
+    }
+
+
+@pytest.fixture
+def con2(dossier):
+    """Les photos communes, plus Daily Papers, LMArena et les offres des labos IA."""
+    photos.ecrire(
+        dossier,
+        "hf_papiers",
+        J2,
+        hf_papiers.normaliser(exemple("hf_papiers.json"), J2, date(2026, 10, 15)),
+    )
+    photos.ecrire(dossier, "lmarena", J2, lmarena.normaliser(exemple("lmarena_lignes.json"), J2))
+    photos.ecrire(
+        dossier, "recrutement", J2, recrutement.normaliser(reponses_ats(), COMPETENCES, J2)
+    )
+    with connecter(dossier) as c2:
+        yield c2

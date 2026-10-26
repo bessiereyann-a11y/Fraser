@@ -3,13 +3,13 @@
 Chaque source est isolée : si l'une tombe en panne, les autres sont quand même photographiées.
 """
 
+import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 
 from fraser import photos
-from fraser.config import Config
+from fraser.config import RACINE, Config
 from fraser.sources import (
-    adzuna,
     arxiv,
     francetravail,
     github,
@@ -17,6 +17,7 @@ from fraser.sources import (
     huggingface,
     lmarena,
     openalex,
+    recrutement,
 )
 
 SOURCES = (
@@ -28,8 +29,7 @@ SOURCES = (
     "openalex",
     "francetravail",
     "francetravail_total",
-    "adzuna",
-    "adzuna_total",
+    "recrutement",
 )
 # Sources qui peuvent légitimement ne rien renvoyer (arXiv n'annonce rien le week-end)
 # (OpenAlex aussi : rien à demander tant que les photos arXiv sont trop récentes ;
@@ -63,18 +63,35 @@ def _photo_lmarena(cfg: Config, jour: date) -> list[dict]:
     return lmarena.normaliser(lmarena.recuperer(r["jeu"], r["config"], r["partie"]), jour)
 
 
-def _photo_adzuna(cfg: Config, jour: date) -> list[dict]:
-    r = cfg.sources()["adzuna"]
-    brut = adzuna.recuperer(
-        cfg.adzuna_id, cfg.adzuna_cle, r["mots_cles"], r["publiee_depuis_jours"], r["pages_max"]
-    )
-    return adzuna.normaliser(brut, jour)
+def _photo_recrutement(cfg: Config, jour: date) -> list[dict]:
+    """Les offres des entreprises de config/recruteurs.csv.
 
-
-def _photo_adzuna_total(cfg: Config, jour: date) -> list[dict]:
-    depuis = cfg.sources()["adzuna"]["publiee_depuis_jours"]
-    total = adzuna.recuperer_total(cfg.adzuna_id, cfg.adzuna_cle, depuis)
-    return [{"jour": jour.isoformat(), "publiee_depuis_jours": depuis, "total_offres": total}]
+    Écrit aussi la photo `recrutement_suivi` : une ligne par entreprise, avec son nombre d'offres
+    ou l'erreur rencontrée (une entreprise qui change d'outil de recrutement se voit tout de suite).
+    """
+    recruteurs = recrutement.lire_recruteurs(RACINE / "config" / "recruteurs.csv")
+    competences = json.loads((RACINE / "config" / "competences.json").read_text(encoding="utf-8"))
+    competences = {k: v for k, v in competences.items() if not k.startswith("_")}
+    reponses, erreurs = recrutement.recuperer(recruteurs)
+    lignes = recrutement.normaliser(reponses, competences, jour)
+    nb = {}
+    for ligne in lignes:
+        nb[ligne["entreprise"]] = nb.get(ligne["entreprise"], 0) + 1
+    suivi = [
+        {
+            "jour": jour.isoformat(),
+            "entreprise": r["entreprise"],
+            "ats": r["ats"],
+            "identifiant": r["identifiant"],
+            "statut": erreurs.get(r["entreprise"], "OK"),
+            "nb_offres": nb.get(r["entreprise"], 0),
+        }
+        for r in recruteurs
+    ]
+    photos.ecrire(cfg.dossier_photos, "recrutement_suivi", jour, suivi)
+    if not reponses:
+        raise ValueError(f"aucune entreprise joignable : {erreurs}")
+    return lignes
 
 
 def _photo_arxiv(cfg: Config, jour: date) -> list[dict]:
@@ -137,8 +154,7 @@ PHOTOGRAPHES: dict[str, Callable[[Config, date], list[dict]]] = {
     "openalex": _photo_openalex,
     "francetravail": _photo_francetravail,
     "francetravail_total": _photo_francetravail_total,
-    "adzuna": _photo_adzuna,
-    "adzuna_total": _photo_adzuna_total,
+    "recrutement": _photo_recrutement,
 }
 
 

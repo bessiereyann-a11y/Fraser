@@ -2,7 +2,7 @@
 
 *Première version écrite par Claude. À toi de la compléter avec les pièges que tu trouveras dans les vraies offres.*
 
-Source : l'API « Offres d'emploi v2 » de France Travail. Chaque nuit, une recherche par mot-clé de `config/sources.json` (section `francetravail`), limitée aux offres **publiées dans les dernières 24 h**.
+Première source (en veille) : l'API « Offres d'emploi v2 » de France Travail. Chaque nuit, une recherche par mot-clé de `config/sources.json` (section `francetravail`), limitée aux offres **publiées dans les dernières 24 h**.
 
 ## `ft_offres`
 
@@ -36,25 +36,29 @@ Une ligne par photo : `total_offres`, le nombre de **toutes** les offres publié
 
 Table fixe (`config/departements_regions.csv`) : les 101 départements et leur région. Les vues `ft_dernier_jour` et `ft_offres_uniques` y ajoutent déjà la colonne `region`.
 
-## Adzuna (`az_offres`, `az_volume`)
+## Les offres des labos et start-up IA (`rec_offres`, `rec_suivi`)
 
-*Ajouté le 21/10/2026, en attendant l'accès à l'API France Travail.* Adzuna est un moteur de recherche d'emploi qui rassemble des offres de nombreux sites. Mêmes mots-clés que France Travail (section `adzuna` de `config/sources.json`), offres publiées dans les dernières 24 h, au plus 2 pages de 50 offres par mot-clé (le compte gratuit limite le nombre d'appels par jour). La source est **en veille** (`"actif": false`) tant que les identifiants `ADZUNA_APP_ID` et `ADZUNA_APP_KEY` ne sont pas dans les secrets GitHub.
+*Ajouté le 26/10/2026 : comme l'API France Travail est fermée et qu'Adzuna est payant, on suit les offres que les entreprises de la course à l'IA publient elles-mêmes.* Chaque nuit, Fraser lit les API publiques (gratuites, sans clé) de leurs outils de recrutement : Greenhouse, Lever, Ashby et Workable. La liste des entreprises est dans `config/recruteurs.csv`, et les compétences recherchées dans `config/competences.json`. **Ces deux fichiers sont à toi** : ajoute une entreprise ou une compétence en une ligne.
 
-Granularité de `az_offres` : une offre par photo. Vues : `az_dernier_jour` (dernière photo) et `az_offres_uniques` (chaque offre une seule fois).
+Granularité de `rec_offres` : une offre ouverte par photo. Une offre reste dans les photos tant que l'entreprise la laisse en ligne.
 
 | Colonne | Sens | Pièges |
 |---|---|---|
-| `offre_id` | Identifiant Adzuna | Une même offre publiée sur plusieurs sites peut avoir plusieurs identifiants |
-| `intitule` | Titre de l'offre | |
-| `date_creation` | Date de publication sur Adzuna | |
-| `entreprise` | Nom affiché de l'employeur | Parfois un cabinet de recrutement, pas l'employeur réel |
-| `lieu` | Lieu tel qu'affiché | |
-| `region`, `departement` | 2e et 3e niveaux du découpage d'Adzuna | Les noms d'Adzuna (« Ile-de-France » sans accent) ne sont pas ceux de `departements_regions` ; `departement` est un nom, pas un numéro |
-| `categorie` | Catégorie Adzuna (« Emplois Informatique »...) | Bien plus large qu'un métier ROME |
-| `type_contrat`, `temps` | `permanent` / `contract`, `full_time` / `part_time` | Souvent vide |
-| `salaire_min`, `salaire_max` | Salaire annuel en euros | Si `salaire_estime` est vrai, c'est une **estimation d'Adzuna**, pas le chiffre de l'offre |
-| `description` | **Extrait** de l'offre (environ 500 caractères) | Ne pas compter des compétences dedans comme si c'était l'offre entière |
+| `entreprise` | Nom dans `recruteurs.csv` | |
+| `pays_siege` | Pays du siège (code à 2 lettres) | Pas le lieu du poste |
+| `ats` | Outil de recrutement (`greenhouse`, `lever`, `lever_eu`, `ashby`, `workable`) | |
+| `offre_id` | Identifiant de l'offre dans l'outil | Unique seulement à l'intérieur d'une entreprise |
+| `intitule` | Titre du poste | En anglais le plus souvent |
+| `equipe` | Équipe ou département | Chaque entreprise a ses propres noms |
+| `lieu` | Lieu(x) du poste, séparés par « / » | Texte libre : « Paris », « Remote - EU »... |
+| `en_france` | Vrai si le lieu cite la France ou une grande ville française | Un poste « Remote Europe » ouvert aux Français compte comme faux |
+| `contrat`, `teletravail` | Type de contrat, télétravail | Souvent vides selon l'outil |
+| `publie_le` | Date de publication donnée par l'entreprise | Certaines la remettent à jour en republiant |
 | `url` | Lien vers l'offre | |
-| `mots_cles` | Les mots-clés qui ont trouvé l'offre | Comme France Travail : « IA » trouve aussi des offres sans lien avec l'IA |
+| `competences` | Compétences de `competences.json` citées dans le titre ou le texte | Une compétence « en bonus » compte autant qu'une exigée ; le texte de l'offre n'est pas gardé |
 
-`az_volume` : une ligne par photo avec `total_offres`, toutes les offres Adzuna publiées sur la même période (le dénominateur).
+`rec_suivi` : une ligne par entreprise et par photo, avec `statut` (`OK` ou l'erreur, par exemple `HTTP 404` quand l'entreprise a changé d'outil) et `nb_offres`. C'est aussi un indicateur : le nombre d'offres ouvertes d'un labo, jour après jour, montre s'il accélère ses recrutements.
+
+Vues : `rec_dernier_jour` (les offres ouvertes à la dernière photo) et `rec_offres_uniques` (chaque offre une fois, avec `premier_jour` et `dernier_jour` où on l'a vue).
+
+Piège de couverture : ce n'est **pas** le marché de l'emploi français. Ce sont les offres d'une liste choisie d'entreprises, surtout américaines, à lire comme « qui recrute dans la course à l'IA, et sur quelles compétences ».

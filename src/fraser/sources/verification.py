@@ -3,7 +3,7 @@
 import httpx
 
 from fraser.config import charger_config
-from fraser.sources import adzuna, francetravail
+from fraser.sources import francetravail
 from fraser.sources.http import client, obtenir
 
 IGNORE = "ignoré"
@@ -15,6 +15,7 @@ TESTS = {
     "OpenAlex": "https://api.openalex.org/works?filter=doi:10.48550/arxiv.1706.03762&select=id",
     "HF Daily Papers": "https://huggingface.co/api/daily_papers?limit=1",
     "LMArena": "https://huggingface.co/api/datasets/lmarena-ai/leaderboard-dataset/parquet",
+    "Greenhouse": "https://boards-api.greenhouse.io/v1/boards/anthropic/jobs",
 }
 
 
@@ -38,23 +39,7 @@ def verifier_sources() -> dict[str, str]:
             except Exception as erreur:  # noqa: BLE001
                 resultats[nom] = type(erreur).__name__
     resultats["France Travail"] = _verifier_france_travail()
-    resultats["Adzuna"] = _verifier_adzuna()
     return resultats
-
-
-def _verifier_adzuna() -> str:
-    cfg = charger_config()
-    if not cfg.sources()["adzuna"].get("actif", True):
-        return f"{IGNORE} (en veille dans config/sources.json)"
-    if not (cfg.adzuna_id and cfg.adzuna_cle):
-        return f"{IGNORE} (pas d'identifiants Adzuna dans .env)"
-    try:
-        adzuna.recuperer_total(cfg.adzuna_id, cfg.adzuna_cle, 1)
-        return "OK"
-    except httpx.HTTPStatusError as erreur:
-        return f"HTTP {erreur.response.status_code} : {erreur.response.text[:300]}"
-    except Exception as erreur:  # noqa: BLE001
-        return type(erreur).__name__
 
 
 def _verifier_france_travail() -> str:

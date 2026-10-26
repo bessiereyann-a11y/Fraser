@@ -30,14 +30,5 @@
       "computer vision", "MLOps", "data scientist", "data analyst", "data engineer"
     ],
     "publiee_depuis_jours": 1
-  },
-  "adzuna": {
-    "actif": false,
-    "mots_cles": [
-      "intelligence artificielle", "IA", "machine learning", "deep learning", "LLM", "NLP",
-      "computer vision", "MLOps", "data scientist", "data analyst", "data engineer"
-    ],
-    "publiee_depuis_jours": 1,
-    "pages_max": 2
   }
 }

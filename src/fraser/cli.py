@@ -16,8 +16,7 @@ SOURCES = [
     "openalex",
     "francetravail",
     "francetravail_total",
-    "adzuna",
-    "adzuna_total",
+    "recrutement",
 ]
 
 RIEN_DE_NOUVEAU = {
@@ -132,43 +131,52 @@ def cmd_podium(args) -> int:
     return 0
 
 
-NOMS_EMPLOI = {"francetravail": "France Travail", "adzuna": "Adzuna"}
-
-
 def cmd_emploi(args) -> int:
     from fraser.core import emploi as e
     from fraser.storage.db import connecter
 
     with connecter(charger_config().dossier_photos) as con:
-        for source, nom in NOMS_EMPLOI.items():
-            r = e.resume(con, source)
-            if r is None:
-                print(
-                    f"Aucune photo {nom} pour l'instant (source en veille : config/sources.json)."
-                )
-                continue
-            part = (
-                ""
-                if r.part_ia is None
-                else f", soit {r.part_ia:.2%} des {_nombre(r.total_offres)} offres"
-            )
+        r = e.resume_recrutement(con)
+        if r is None:
+            print("Aucune photo des offres des labos IA pour l'instant.")
+        else:
             print(
-                f"\n💼 {nom} : offres IA et data du {r.jour} (publiées en 24 h) : "
-                f"{_nombre(r.nb_offres_ia)}{part}"
+                f"💼 Offres ouvertes le {r.jour} chez {r.nb_entreprises} labos et start-up IA : "
+                f"{_nombre(r.nb_offres)}, dont {_nombre(r.nb_en_france)} en France "
+                f"({_nombre(r.nb_nouvelles_7j)} nouvelles en 7 jours)"
             )
-            for par, titre in (
-                ("metier", "Métiers"),
-                ("region", "Régions"),
-                ("contrat", "Contrats"),
-                ("experience", "Expérience demandée"),
-                ("competence", "Compétences demandées"),
-                ("mot_cle", "Mots-clés qui trouvent le plus d'offres"),
-            ):
-                if par not in e.REPARTITIONS[source]:
-                    continue
-                print(f"\n{titre}")
-                for valeur, nb in e.repartition(con, par, n=args.n, source=source):
-                    print(f"  {valeur:<55} {nb:>5}")
+            print("\nQui recrute le plus (offres ouvertes, dont en France)")
+            for entreprise, nb, fr in e.recrutement_par_entreprise(con, args.n):
+                print(f"  {entreprise:<30} {nb:>5}  {fr:>5}")
+            for en_france, titre in ((False, "partout"), (True, "en France")):
+                print(f"\nCompétences les plus demandées ({titre})")
+                for competence, nb, part in e.competences_demandees(con, args.n, en_france):
+                    print(f"  {competence:<28} {nb:>5}  {part:>6.1%} des offres")
+            injoignables = e.entreprises_injoignables(con)
+            if injoignables:
+                print("\n⚠️  Entreprises injoignables (à corriger dans config/recruteurs.csv)")
+                for entreprise, ats, ident, statut in injoignables:
+                    print(f"  {entreprise:<30} {ats:<10} {ident:<20} {statut}")
+
+        ft = e.resume(con)
+        if ft is None:
+            print("\nFrance Travail : en veille (accès à l'API Offres d'emploi fermé).")
+            return 0
+        part = "" if ft.part_ia is None else f", soit {ft.part_ia:.2%} des offres"
+        print(
+            f"\n💼 France Travail, offres IA et data du {ft.jour} : {_nombre(ft.nb_offres_ia)}{part}"
+        )
+        for par, titre in (
+            ("metier", "Métiers"),
+            ("region", "Régions"),
+            ("contrat", "Contrats"),
+            ("experience", "Expérience demandée"),
+            ("competence", "Compétences demandées"),
+            ("mot_cle", "Mots-clés qui trouvent le plus d'offres"),
+        ):
+            print(f"\n{titre}")
+            for valeur, nb in e.repartition(con, par, n=args.n):
+                print(f"  {valeur:<55} {nb:>5}")
     return 0
 
 
