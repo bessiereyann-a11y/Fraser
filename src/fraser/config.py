@@ -42,9 +42,6 @@ class Config:
     cle_openalex: str = field(
         default_factory=lambda: os.environ.get("OPENALEX_API_KEY", "").strip()
     )
-    # Identifiants Adzuna (gratuits, sur developer.adzuna.com) : .env en local, secrets GitHub la nuit
-    adzuna_id: str = field(default_factory=lambda: os.environ.get("ADZUNA_APP_ID", "").strip())
-    adzuna_cle: str = field(default_factory=lambda: os.environ.get("ADZUNA_APP_KEY", "").strip())
     # Dossier des photos quotidiennes (versionné dans git : c'est notre historique)
     dossier_photos: Path = field(
         default_factory=lambda: Path(os.environ.get("FRASER_PHOTOS", RACINE / "donnees" / "photos"))

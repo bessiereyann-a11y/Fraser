@@ -1,0 +1,61 @@
+{
+  "greenhouse": {
+    "jobs": [
+      {
+        "id": 4012345008,
+        "title": "Research Engineer, Interpretability",
+        "updated_at": "2026-10-20T10:00:00-04:00",
+        "first_published": "2026-10-01T09:00:00-04:00",
+        "location": {"name": "San Francisco, CA"},
+        "absolute_url": "https://job-boards.greenhouse.io/anthropic/jobs/4012345008",
+        "departments": [{"name": "Research"}],
+        "content": "&lt;p&gt;Experience with &lt;strong&gt;Python&lt;/strong&gt; and large language models. NoSQL is a plus.&lt;/p&gt;"
+      }
+    ]
+  },
+  "lever": [
+    {
+      "id": "a1b2c3",
+      "text": "Data Analyst",
+      "categories": {"team": "Data", "location": "Paris", "allLocations": ["Paris"], "commitment": "Full-time"},
+      "createdAt": 1792800000000,
+      "hostedUrl": "https://jobs.eu.lever.co/mistral/a1b2c3",
+      "workplaceType": "hybrid",
+      "descriptionPlain": "Tu analyses nos données d'usage.",
+      "lists": [{"text": "Profil", "content": "<li>SQL avancé</li><li>Python</li>"}],
+      "additionalPlain": ""
+    }
+  ],
+  "ashby": {
+    "jobs": [
+      {
+        "id": "f00d-1",
+        "title": "Solutions Engineer, LLM",
+        "team": "Go To Market",
+        "location": "London",
+        "secondaryLocations": [{"location": "Paris, France"}],
+        "employmentType": "FullTime",
+        "isRemote": false,
+        "publishedAt": "2026-10-15T12:00:00.000+00:00",
+        "jobUrl": "https://jobs.ashbyhq.com/openai/f00d-1",
+        "descriptionPlain": "Help customers deploy GPT models."
+      }
+    ]
+  },
+  "workable": {
+    "name": "Hugging Face",
+    "jobs": [
+      {
+        "title": "ML Engineer - Remote",
+        "shortcode": "ABC123",
+        "employment_type": "Full-time",
+        "telecommuting": true,
+        "department": "Open Source",
+        "url": "https://apply.workable.com/huggingface/j/ABC123/",
+        "published_on": "2026-10-10",
+        "locations": [{"country": "United States", "city": "New York"}],
+        "description": "<p>You know PyTorch.</p>"
+      }
+    ]
+  }
+}

@@ -127,14 +127,26 @@ def rediger(con: duckdb.DuckDBPyConnection, categorie_arene: str = "overall", n:
         ),
     ]
 
-    emploi = []
-    for source, nom in (("adzuna", "Adzuna"), ("francetravail", "France Travail")):
-        r = e.resume(con, source)
-        if r:
-            part = "" if r.part_ia is None else f" ({r.part_ia:.1%} de toutes les offres)"
-            emploi.append(
-                f"- {nom} : **{_nombre(r.nb_offres_ia)}** offres IA et data le {r.jour}{part}"
-            )
-    parties += ["## 💼 L'emploi IA en France", "\n".join(emploi) or PAS_ENCORE]
+    r = e.resume_recrutement(con)
+    if r is None:
+        parties += ["## 💼 Qui recrute dans la course à l'IA", PAS_ENCORE]
+    else:
+        parties += [
+            "## 💼 Qui recrute dans la course à l'IA",
+            (
+                f"**{_nombre(r.nb_offres)}** offres ouvertes chez {r.nb_entreprises} labos et "
+                f"start-up IA, dont **{_nombre(r.nb_en_france)}** en France "
+                f"({_nombre(r.nb_nouvelles_7j)} nouvelles en 7 jours)."
+            ),
+            _tableau(
+                ["Entreprise", "Offres", "Dont en France"],
+                [[ent, nb, fr] for ent, nb, fr in e.recrutement_par_entreprise(con, n)],
+            ),
+            "Compétences les plus demandées :",
+            _tableau(
+                ["Compétence", "Offres", "Part"],
+                [[c, nb, f"{p:.0%}"] for c, nb, p in e.competences_demandees(con, n)],
+            ),
+        ]
 
     return "\n\n".join(parties) + "\n"

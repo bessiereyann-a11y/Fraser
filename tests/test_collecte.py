@@ -15,7 +15,7 @@ def test_une_source_en_panne_ne_bloque_pas_les_autres(tmp_path, monkeypatch):
     monkeypatch.setitem(collecte.PHOTOGRAPHES, "github", panne)
     cfg = replace(Config(), dossier_photos=tmp_path)
 
-    bilan = collecte.collecter(cfg, jour=J2)
+    bilan = collecte.collecter(cfg, ["huggingface", "arxiv", "github"], jour=J2)
 
     assert bilan["huggingface"] == 1
     assert bilan["arxiv"] == 0
