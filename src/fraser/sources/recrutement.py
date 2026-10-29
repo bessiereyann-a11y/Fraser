@@ -6,6 +6,8 @@ ont une API publique, gratuite et sans clé, faite pour afficher les offres sur 
   - Lever      : https://api.lever.co/v0/postings/<identifiant> (api.eu.lever.co pour l'Europe)
   - Ashby      : https://api.ashbyhq.com/posting-api/job-board/<identifiant>
   - Workable   : https://apply.workable.com/api/v1/widget/accounts/<identifiant>
+Et un cinquième, Teamtailor, publie un flux RSS (du XML) sur le site carrières lui-même :
+  - Teamtailor : https://<site carrières>/jobs.rss (l'identifiant est l'adresse du site)
 La liste des entreprises suivies est dans config/recruteurs.csv (à compléter à la main).
 
 On ne garde pas le texte des offres (trop lourd dans git) : seulement les compétences de
@@ -17,7 +19,9 @@ import csv
 import html
 import re
 import time
+import xml.etree.ElementTree as ET
 from datetime import UTC, date, datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import httpx
@@ -26,10 +30,12 @@ from fraser.sources.http import client, obtenir
 
 URLS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{id}/jobs?content=true",
+    "greenhouse_eu": "https://boards-api.eu.greenhouse.io/v1/boards/{id}/jobs?content=true",
     "lever": "https://api.lever.co/v0/postings/{id}?mode=json",
     "lever_eu": "https://api.eu.lever.co/v0/postings/{id}?mode=json",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{id}",
     "workable": "https://apply.workable.com/api/v1/widget/accounts/{id}?details=true",
+    "teamtailor": "https://{id}/jobs.rss",
 }
 
 # Mots qui signalent un poste en France dans le lieu indiqué par l'entreprise
@@ -163,12 +169,51 @@ def _workable(brut: dict) -> list[dict]:
     return offres
 
 
+def _date_rss(valeur: str | None) -> str | None:
+    """Les flux RSS écrivent la date à l'anglaise (« Tue, 28 Oct 2026 10:00:00 +0100 »)."""
+    return parsedate_to_datetime(valeur).isoformat() if valeur else None
+
+
+def _teamtailor(brut: str) -> list[dict]:
+    """Flux RSS : les balises propres à Teamtailor (tt:city…) sont lues sans leur préfixe."""
+
+    def enfants(noeud: ET.Element, nom: str) -> list[ET.Element]:
+        return [e for e in noeud.iter() if e.tag.rsplit("}", 1)[-1] == nom]
+
+    def valeur(noeud: ET.Element, nom: str) -> str | None:
+        trouves = enfants(noeud, nom)
+        return (trouves[0].text or "").strip() or None if trouves else None
+
+    offres = []
+    for o in ET.fromstring(brut).iter("item"):
+        lieux = [
+            ", ".join(x for x in (valeur(l, "city"), valeur(l, "country")) if x)
+            for l in enfants(o, "location")
+        ]
+        offres.append(
+            {
+                "offre_id": valeur(o, "guid") or valeur(o, "link"),
+                "intitule": valeur(o, "title"),
+                "equipe": valeur(o, "department"),
+                "lieu": " / ".join(l for l in lieux if l) or None,
+                "contrat": None,
+                "teletravail": valeur(o, "remoteStatus"),
+                "publie_le": _date_rss(valeur(o, "pubDate")),
+                "url": valeur(o, "link"),
+                "texte": texte_brut(valeur(o, "description")),
+            }
+        )
+    return offres
+
+
 LECTEURS = {
     "greenhouse": _greenhouse,
+    "greenhouse_eu": _greenhouse,
     "lever": _lever,
     "lever_eu": _lever,
     "ashby": _ashby,
     "workable": _workable,
+    "teamtailor": _teamtailor,
 }
 
 
@@ -182,7 +227,9 @@ def recuperer(recruteurs: list[dict], pause_s: float = 0.5) -> tuple[dict[str, t
         for r in recruteurs:
             url = URLS[r["ats"]].format(id=r["identifiant"])
             try:
-                reponses[r["entreprise"]] = (r, obtenir(c, url, essais=2, pause_s=2.0).json())
+                reponse = obtenir(c, url, essais=2, pause_s=2.0)
+                brut = reponse.text if r["ats"] == "teamtailor" else reponse.json()
+                reponses[r["entreprise"]] = (r, brut)
             except httpx.HTTPStatusError as erreur:
                 erreurs[r["entreprise"]] = f"HTTP {erreur.response.status_code}"
             except Exception as erreur:  # noqa: BLE001
