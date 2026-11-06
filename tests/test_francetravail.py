@@ -153,3 +153,20 @@ def test_jeton_essaie_aussi_l_en_tete_basic():
     with _client(repondre) as c:
         assert francetravail.jeton(c, "id", "secret") == "abc"
     assert essais[0] == "" and essais[1].startswith("Basic ")
+
+
+def test_recuperer_total_avec_un_vrai_client(monkeypatch):
+    # Le jeton puis la recherche passent par le même client ouvert une seule fois
+    def repondre(requete):
+        if "access_token" in str(requete.url):
+            return httpx.Response(200, json={"access_token": "abc"})
+        assert requete.headers["Authorization"] == "Bearer abc"
+        return httpx.Response(
+            206, json={"resultats": []}, headers={"Content-Range": "offres 0-0/42"}
+        )
+
+    def faux_client(**kwargs):
+        return httpx.Client(transport=httpx.MockTransport(repondre), **kwargs)
+
+    monkeypatch.setattr(francetravail, "client", lambda entetes=None: faux_client(headers=entetes))
+    assert francetravail.recuperer_total("PAR_id", "secret", 1) == 42

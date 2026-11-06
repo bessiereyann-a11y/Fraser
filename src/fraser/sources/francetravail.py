@@ -16,6 +16,8 @@ conservation, IA...) doit être signalé à France Travail AVANT d'être mis en 
 
 import re
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 
 import httpx
@@ -85,10 +87,13 @@ def rechercher(c: httpx.Client, params: dict, pause_s: float = 0.2) -> list[dict
     return offres
 
 
-def _client_connecte(identifiant: str, secret: str) -> httpx.Client:
-    c = client(entetes={"Accept": "application/json"})
-    c.headers["Authorization"] = f"Bearer {jeton(c, identifiant, secret)}"
-    return c
+@contextmanager
+def _client_connecte(identifiant: str, secret: str) -> Iterator[httpx.Client]:
+    # Le jeton se demande une fois le client ouvert : httpx refuse d'ouvrir (« with ») un client
+    # qui a déjà servi
+    with client(entetes={"Accept": "application/json"}) as c:
+        c.headers["Authorization"] = f"Bearer {jeton(c, identifiant, secret)}"
+        yield c
 
 
 def recuperer(
