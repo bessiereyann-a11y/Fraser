@@ -29,6 +29,8 @@ URL_RECHERCHE = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres
 SCOPE = "api_offresdemploiv2 o2dsoffre"
 TAILLE_PAGE = 150
 MAX_PAR_RECHERCHE = 3150  # l'API refuse d'aller au-delà de la position 3 149
+# Limite de l'API : 10 appels par seconde. Une pause entre deux appels nous garde à 5 au plus.
+PAUSE_S = 0.2
 
 
 class IdentifiantsManquants(RuntimeError):
@@ -69,7 +71,7 @@ def _page(c: httpx.Client, params: dict, debut: int, fin: int) -> httpx.Response
     return obtenir(c, URL_RECHERCHE, {**params, "range": f"{debut}-{fin}"}, pause_s=2.0)
 
 
-def rechercher(c: httpx.Client, params: dict, pause_s: float = 0.2) -> list[dict]:
+def rechercher(c: httpx.Client, params: dict, pause_s: float = PAUSE_S) -> list[dict]:
     """Toutes les offres d'une recherche, page par page."""
     offres: list[dict] = []
     debut = 0
@@ -100,11 +102,13 @@ def recuperer(
     identifiant: str, secret: str, mots_cles: list[str], publiee_depuis_jours: int
 ) -> dict[str, list[dict]]:
     """Une recherche par mot-clé : {mot-clé: [offres brutes]}."""
+    resultats = {}
     with _client_connecte(identifiant, secret) as c:
-        return {
-            mot: rechercher(c, {"motsCles": mot, "publieeDepuis": publiee_depuis_jours})
-            for mot in mots_cles
-        }
+        for mot in mots_cles:
+            if resultats:
+                time.sleep(PAUSE_S)
+            resultats[mot] = rechercher(c, {"motsCles": mot, "publieeDepuis": publiee_depuis_jours})
+    return resultats
 
 
 def recuperer_total(identifiant: str, secret: str, publiee_depuis_jours: int) -> int:
