@@ -61,8 +61,11 @@ def dossier(tmp_path, brut_hf, brut_github):
     photos.ecrire(tmp_path, "arxiv", J2, arxiv.normaliser(exemple("arxiv_rss.xml"), J2))
 
     offres = exemple("ft_offres.json")["resultats"]
-    photos.ecrire(tmp_path, "francetravail", J2, francetravail.normaliser({"IA": offres}, J2))
-    photos.ecrire(tmp_path, "francetravail", J1, francetravail.normaliser({"IA": offres[:1]}, J1))
+    ft = francetravail
+    photos.ecrire(tmp_path, "francetravail", J2, ft.compter(ft.normaliser({"IA": offres}, J2), J2))
+    photos.ecrire(
+        tmp_path, "francetravail", J1, ft.compter(ft.normaliser({"IA": offres[:1]}, J1), J1)
+    )
     photos.ecrire(
         tmp_path,
         "francetravail_total",

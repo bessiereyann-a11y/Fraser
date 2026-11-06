@@ -109,7 +109,8 @@ def _photo_francetravail(cfg: Config, jour: date) -> list[dict]:
     brut = francetravail.recuperer(
         cfg.france_travail_id, cfg.france_travail_secret, r["mots_cles"], r["publiee_depuis_jours"]
     )
-    return francetravail.normaliser(brut, jour)
+    # Seuls les totaux sont écrits : le dépôt est public (voir francetravail.py)
+    return francetravail.compter(francetravail.normaliser(brut, jour), jour)
 
 
 def _photo_francetravail_total(cfg: Config, jour: date) -> list[dict]:

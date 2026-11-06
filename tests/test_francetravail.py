@@ -19,8 +19,27 @@ def test_normaliser_retire_les_doublons_entre_mots_cles():
     assert ml["mots_cles"] == ["IA", "machine learning"]
     assert ml["competences"] == ["Langage SQL", "Python"]
     assert ml["departement"] == "69"
-    assert ml["origine"] == "2"  # offre reprise d'un site partenaire
-    assert lignes["201ABCD"]["entreprise"] == "EXEMPLE CONSEIL"
+
+
+def test_normaliser_ne_garde_que_les_champs_declares():
+    # Accord France Travail : ni entreprise, ni salaire, ni lieu exact, ni texte de l'offre
+    ligne = francetravail.normaliser({"IA": exemple("ft_offres.json")["resultats"]}, J2)[0]
+    for champ in ("entreprise", "salaire", "lieu", "description", "origine"):
+        assert champ not in ligne
+
+
+def test_compter_ne_publie_que_des_totaux():
+    offres = exemple("ft_offres.json")["resultats"]
+    brut = {"IA": offres, "machine learning": offres[1:2]}
+    comptes = francetravail.compter(francetravail.normaliser(brut, J2), J2)
+    assert all(set(c) == {"jour", "dimension", "valeur", "nb_offres"} for c in comptes)
+    cles = {(c["dimension"], c["valeur"]): c["nb_offres"] for c in comptes}
+    assert cles[("tout", None)] == 3
+    assert cles[("mot_cle", "IA")] == 3
+    assert cles[("mot_cle", "machine learning")] == 1
+    assert cles[("competence", "Langage SQL")] == 2
+    assert cles[("alternance", "false")] == 2
+    assert not any(c["valeur"] in ("201ABCD", "EXEMPLE CONSEIL") for c in comptes)
 
 
 @pytest.mark.parametrize(
@@ -103,11 +122,15 @@ def test_repartitions(con):
     assert emploi.repartition(con, "mot_cle") == [("IA", 3)]
 
 
-def test_une_offre_republiee_compte_une_fois(con):
-    # l'offre 201ABCD est dans les deux photos (J1 et J2)
-    n = con.execute("SELECT count(*) FROM ft_offres_uniques WHERE offre_id = '201ABCD'").fetchone()
-    assert n == (1,)
-    assert con.execute("SELECT count(DISTINCT jour) FROM ft_offres").fetchone() == (2,)
+def test_seule_la_derniere_photo_compte(con):
+    # J1 n'a qu'une offre, J2 en a trois : le résumé lit J2
+    assert con.execute("SELECT count(DISTINCT jour) FROM ft_comptes").fetchone() == (2,)
+    assert emploi.repartition(con, "departement") == [("69", 1), ("75", 1), ("974", 1)]
+
+
+def test_dimension_inconnue(con):
+    with pytest.raises(ValueError):
+        emploi.repartition(con, "entreprise")
 
 
 def test_base_vide(tmp_path):

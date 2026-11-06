@@ -2,31 +2,32 @@
 
 *Première version écrite par Claude. À toi de la compléter avec les pièges que tu trouveras dans les vraies offres.*
 
-Première source (en veille) : l'API « Offres d'emploi v2 » de France Travail. Chaque nuit, une recherche par mot-clé de `config/sources.json` (section `francetravail`), limitée aux offres **publiées dans les dernières 24 h**.
+Première source : l'API « Offres d'emploi v2 » de France Travail. Chaque nuit, une recherche par mot-clé de `config/sources.json` (section `francetravail`), limitée aux offres **publiées dans les dernières 24 h**.
 
-## `ft_offres`
+**Règle d'or (accord France Travail du 06/11/2026, ticket INC2761243) :** l'accès est accordé pour l'usage déclaré seulement. Le dépôt étant public, Fraser ne publie **que des totaux** : les offres elles-mêmes ne sont jamais écrites sur disque. Avant tout changement (publier des offres, les conserver, les faire lire par une IA, plus d'utilisateurs...), il faut prévenir France Travail.
 
-Granularité : une offre par photo. Une offre trouvée par plusieurs mots-clés n'apparaît qu'une fois (voir `mots_cles`).
+## `ft_comptes`
+
+Granularité : une ligne par photo, par dimension et par valeur. Une offre trouvée par plusieurs mots-clés n'est comptée qu'une fois.
 
 | Colonne | Sens | Pièges |
 |---|---|---|
-| `offre_id` | Identifiant France Travail de l'offre | Une offre republiée peut réapparaître un autre jour : dédoublonne avec `ft_offres_uniques` |
-| `intitule` | Titre de l'offre | Écrit librement par le recruteur (« Data Analyst H/F », « Analyste de données »…) |
-| `rome_code`, `rome_libelle` | Métier dans le répertoire ROME de France Travail | Les métiers data sont éclatés entre plusieurs codes (M1403, M1805…) |
-| `appellation` | Nom précis du métier dans le ROME | |
-| `entreprise` | Nom de l'employeur | Souvent vide : beaucoup d'offres sont anonymes |
-| `type_contrat` | `CDI`, `CDD`, `MIS` (intérim), `LIB` (libéral)… | L'alternance est un CDD : regarde aussi `alternance` |
-| `experience` | `D` débutant accepté, `S` souhaitée, `E` exigée | |
-| `experience_libelle` | En clair : « Débutant accepté », « 3 An(s) »… | |
-| `lieu` | Lieu affiché, ex. « 75 - Paris 15e Arrondissement » | Parfois juste « France » ou une région |
-| `departement` | Numéro tiré de `lieu` (ou du code postal) | Vide si le lieu est trop vague. Corse : `2A` ou `2B` |
-| `secteur` | Secteur d'activité de l'employeur | |
-| `salaire` | Texte libre, ex. « Annuel de 38000.0 Euros à 45000.0 Euros » | Pas un nombre : il faudra l'extraire. Souvent vide |
-| `alternance` | Vrai si l'offre est en alternance | |
-| `competences` | Liste des compétences saisies dans l'offre | Formulées par France Travail, pas par le recruteur : « Python » peut n'être que dans `description` |
-| `origine` | `1` = déposée chez France Travail, `2` = reprise d'un site partenaire | Piège des doublons : la même annonce peut venir de plusieurs sites partenaires sous deux `offre_id` |
-| `description` | Le texte complet de l'offre | C'est là qu'on cherchera Python, LLM, RAG… |
-| `mots_cles` | Les mots-clés de recherche qui ont trouvé cette offre | « IA » trouve aussi des offres où l'IA n'est qu'une ligne parmi d'autres |
+| `jour` | Jour de la photo | Chaque photo compte les offres publiées dans les 24 h précédentes : additionner plusieurs jours donne un nombre d'offres publiées sur la période, avec quelques doublons possibles (une offre republiée compte deux fois) |
+| `dimension` | Ce qui est compté : `tout`, `metier`, `appellation`, `departement`, `contrat`, `experience`, `secteur`, `alternance`, `competence`, `mot_cle` | `tout` n'a qu'une ligne par jour : le nombre d'offres IA et data |
+| `valeur` | La valeur comptée, ex. `CDI` pour `contrat`, `75` pour `departement` | Vide (`NULL`) pour `tout`. `alternance` vaut `true` ou `false` (du texte) |
+| `nb_offres` | Nombre d'offres qui ont cette valeur | Pour `competence` et `mot_cle`, une offre compte pour chacune de ses valeurs : la somme dépasse le total `tout`. Les offres sans valeur (département trop vague, par ex.) ne sont pas comptées |
+
+Ce que valent les dimensions :
+
+- `metier` : le métier dans le répertoire ROME de France Travail. Les métiers data sont éclatés entre plusieurs codes (M1403, M1805...).
+- `appellation` : nom précis du métier dans le ROME.
+- `departement` : numéro tiré du lieu (ou du code postal). Corse : `2A` ou `2B`.
+- `contrat` : `CDI`, `CDD`, `MIS` (intérim), `LIB` (libéral)... L'alternance est un CDD : regarde aussi `alternance`.
+- `experience` : en clair, « Débutant accepté », « 3 An(s) »...
+- `competence` : formulées par France Travail, pas par le recruteur.
+- `mot_cle` : « IA » trouve aussi des offres où l'IA n'est qu'une ligne parmi d'autres.
+
+La vue `ft_comptes_regions` ajoute la dimension `region` (somme des départements, via `departements_regions`), et `ft_dernier_jour` donne tous les totaux de la dernière photo, régions comprises.
 
 ## `ft_volume`
 
@@ -34,11 +35,11 @@ Une ligne par photo : `total_offres`, le nombre de **toutes** les offres publié
 
 ## `departements_regions`
 
-Table fixe (`config/departements_regions.csv`) : les 101 départements et leur région. Les vues `ft_dernier_jour` et `ft_offres_uniques` y ajoutent déjà la colonne `region`.
+Table fixe (`config/departements_regions.csv`) : les 101 départements et leur région. La vue `ft_comptes_regions` s'en sert pour les totaux par région.
 
 ## Les offres des labos et start-up IA (`rec_offres`, `rec_suivi`)
 
-*Ajouté le 26/10/2026 : comme l'API France Travail est fermée et qu'Adzuna est payant, on suit les offres que les entreprises de la course à l'IA publient elles-mêmes.* Chaque nuit, Fraser lit les API publiques (gratuites, sans clé) de leurs outils de recrutement : Greenhouse, Lever, Ashby et Workable. La liste des entreprises est dans `config/recruteurs.csv`, et les compétences recherchées dans `config/competences.json`. **Ces deux fichiers sont à toi** : ajoute une entreprise ou une compétence en une ligne.
+*Ajouté le 26/10/2026 : quand l'API France Travail était fermée, et comme Adzuna est payant, on suit les offres que les entreprises de la course à l'IA publient elles-mêmes.* Chaque nuit, Fraser lit les API publiques (gratuites, sans clé) de leurs outils de recrutement : Greenhouse, Lever, Ashby et Workable. La liste des entreprises est dans `config/recruteurs.csv`, et les compétences recherchées dans `config/competences.json`. **Ces deux fichiers sont à toi** : ajoute une entreprise ou une compétence en une ligne.
 
 Granularité de `rec_offres` : une offre ouverte par photo. Une offre reste dans les photos tant que l'entreprise la laisse en ligne.
 

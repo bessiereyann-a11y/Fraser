@@ -160,7 +160,7 @@ def cmd_emploi(args) -> int:
 
         ft = e.resume(con)
         if ft is None:
-            print("\nFrance Travail : en veille (accès à l'API Offres d'emploi fermé).")
+            print("\nFrance Travail : aucune photo pour l'instant.")
             return 0
         part = "" if ft.part_ia is None else f", soit {ft.part_ia:.2%} des offres"
         print(

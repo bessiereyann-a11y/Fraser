@@ -7,6 +7,11 @@ Accès gratuit avec un identifiant et une clé secrète (FRANCE_TRAVAIL_ID, FRAN
 Limites de l'API : 150 offres par page, 3 150 offres au plus par recherche.
 On fait donc une recherche par mot-clé, puis on retire les doublons (une offre trouvée par
 « IA » et par « machine learning » ne compte qu'une fois).
+
+Accord de France Travail (ticket INC2761243, 06/11/2026) : les offres ne sont ni publiées ni
+conservées. Le dépôt étant public, la photo ne garde que des totaux (`compter`) ; les offres
+elles-mêmes ne quittent jamais la mémoire de la collecte. Tout changement d'usage (publication,
+conservation, IA...) doit être signalé à France Travail AVANT d'être mis en œuvre.
 """
 
 import re
@@ -121,7 +126,11 @@ def departement(lieu: dict) -> str | None:
 
 
 def normaliser(brut: dict[str, list[dict]], jour: date) -> list[dict]:
-    """Une ligne par offre ; une offre trouvée par plusieurs mots-clés garde la liste de ceux-ci."""
+    """Une ligne par offre ; une offre trouvée par plusieurs mots-clés garde la liste de ceux-ci.
+
+    Seulement les champs déclarés à France Travail : pas d'entreprise, de salaire, de lieu
+    exact ni de texte de l'offre. Ces lignes restent en mémoire : voir `compter`.
+    """
     offres: dict[str, dict] = {}
     for mot, resultats in brut.items():
         for o in resultats:
@@ -137,24 +146,52 @@ def normaliser(brut: dict[str, list[dict]], jour: date) -> list[dict]:
                 "offre_id": identifiant,
                 "intitule": o.get("intitule"),
                 "date_creation": o.get("dateCreation"),
-                "date_actualisation": o.get("dateActualisation"),
                 "rome_code": o.get("romeCode"),
                 "rome_libelle": o.get("romeLibelle"),
                 "appellation": o.get("appellationlibelle"),
-                "entreprise": (o.get("entreprise") or {}).get("nom"),
                 "type_contrat": o.get("typeContrat"),
                 "experience": o.get("experienceExige"),
                 "experience_libelle": o.get("experienceLibelle"),
-                "lieu": lieu.get("libelle"),
                 "departement": departement(lieu),
                 "secteur": o.get("secteurActiviteLibelle"),
-                "salaire": (o.get("salaire") or {}).get("libelle"),
                 "alternance": o.get("alternance"),
                 "competences": [
                     c["libelle"] for c in o.get("competences") or [] if c.get("libelle")
                 ],
-                "origine": (o.get("origineOffre") or {}).get("origine"),
-                "description": o.get("description"),
                 "mots_cles": [mot],
             }
     return list(offres.values())
+
+
+# Dimension -> champ de `normaliser` (une liste : une offre compte pour chacune de ses valeurs)
+DIMENSIONS = {
+    "metier": "rome_libelle",
+    "appellation": "appellation",
+    "departement": "departement",
+    "contrat": "type_contrat",
+    "experience": "experience_libelle",
+    "secteur": "secteur",
+    "alternance": "alternance",
+    "competence": "competences",
+    "mot_cle": "mots_cles",
+}
+
+
+def compter(offres: list[dict], jour: date) -> list[dict]:
+    """La photo publiée : le nombre d'offres par dimension et par valeur, jamais les offres.
+
+    Une ligne `dimension = "tout"` donne le nombre d'offres IA et data du jour.
+    """
+    comptes: dict[tuple[str, str | None], int] = {("tout", None): len(offres)}
+    for o in offres:
+        for dimension, champ in DIMENSIONS.items():
+            valeurs = o.get(champ)
+            for v in valeurs if isinstance(valeurs, list) else [valeurs]:
+                if v is None or v == "":
+                    continue
+                cle = (dimension, str(v).lower() if isinstance(v, bool) else str(v))
+                comptes[cle] = comptes.get(cle, 0) + 1
+    return [
+        {"jour": jour.isoformat(), "dimension": d, "valeur": v, "nb_offres": nb}
+        for (d, v), nb in sorted(comptes.items(), key=lambda x: (x[0][0], x[0][1] or ""))
+    ]

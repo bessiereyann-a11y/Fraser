@@ -43,12 +43,12 @@ Plus la collecte tourne longtemps, plus les tendances deviennent riches. DuckDB 
 | [arXiv](https://arxiv.org) | Tous les articles annoncés du jour en IA (cs.AI, cs.LG, cs.CL, cs.CV), via le flux RSS | `arxiv_articles` |
 | [GitHub](https://github.com/topics/llm) | Les 100 projets les plus étoilés et les 100 nouveaux de chaque sujet IA | `github_depots` |
 | [OpenAlex](https://openalex.org) | Les pays et les labos des auteurs des articles arXiv annoncés il y a 4 à 14 jours | `openalex_articles` |
-| [France Travail](https://francetravail.io/data/api/offres-emploi) | Les offres IA et data publiées en 24 h (une recherche par mot-clé), et le total de toutes les offres | `ft_offres`, `ft_volume` |
+| [France Travail](https://francetravail.io/data/api/offres-emploi) | Le nombre d'offres IA et data publiées en 24 h, par métier, région, contrat, compétence... (jamais les offres elles-mêmes, accord France Travail), et le total de toutes les offres | `ft_comptes`, `ft_volume` |
 | Greenhouse, Lever, Ashby, Workable | Les offres ouvertes des labos et start-up IA de `config/recruteurs.csv`, avec les compétences de `config/competences.json` qu'elles citent | `rec_offres`, `rec_suivi` |
 
 Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges : [docs/DICTIONNAIRE_DONNEES.md](docs/DICTIONNAIRE_DONNEES.md), [docs/DICTIONNAIRE_OPENALEX.md](docs/DICTIONNAIRE_OPENALEX.md), [docs/DICTIONNAIRE_CLASSEMENTS.md](docs/DICTIONNAIRE_CLASSEMENTS.md) (Daily Papers, LMArena, labos regroupés) et, pour l'emploi, [docs/DICTIONNAIRE_EMPLOI.md](docs/DICTIONNAIRE_EMPLOI.md).
 
-France Travail est **en veille** (`"actif": false` dans `config/sources.json`) : depuis 2026, son API « Offres d'emploi » n'est accessible que sur demande. Le jour où l'accès est accordé, il suffit de passer `actif` à `true`.
+L'API « Offres d'emploi » de France Travail n'est accessible que sur demande : l'accès a été accordé le 06/11/2026 pour un usage précis (ticket INC2761243). Fraser ne publie donc que des totaux, jamais les offres, et tout changement d'usage doit être signalé à France Travail avant. Pour la remettre en veille : `"actif": false` dans `config/sources.json`.
 
 France Travail demande des identifiants (gratuits, sur francetravail.io) : `FRANCE_TRAVAIL_ID` et `FRANCE_TRAVAIL_SECRET`, dans `.env` sur ta machine et dans les secrets GitHub pour la collecte de nuit.
 

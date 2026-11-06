@@ -24,7 +24,7 @@
     "fenetre_max_jours": 14
   },
   "francetravail": {
-    "actif": false,
+    "actif": true,
     "mots_cles": [
       "intelligence artificielle", "IA", "machine learning", "deep learning", "LLM", "NLP",
       "computer vision", "MLOps", "data scientist", "data analyst", "data engineer"
