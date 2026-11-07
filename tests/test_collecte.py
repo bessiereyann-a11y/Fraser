@@ -1,4 +1,6 @@
+import gzip
 from dataclasses import replace
+from datetime import timedelta
 
 from conftest import J2
 
@@ -64,3 +66,28 @@ def test_le_rattrapage_ne_refait_que_les_photos_absentes(tmp_path, monkeypatch):
 
     assert bilan == {"huggingface": collecte.DEJA_FAITE, "github": 1}
     assert appels == ["github"]
+
+
+def test_offres_completes_seulement_dans_le_dossier_prive(tmp_path, monkeypatch):
+    from conftest import exemple
+
+    from fraser.sources import francetravail
+
+    offres = exemple("ft_offres.json")["resultats"]
+    monkeypatch.setattr(francetravail, "recuperer", lambda *_a: {"IA": offres, "LLM": offres[:1]})
+    public, prive = tmp_path / "public", tmp_path / "prive"
+    vieux = photos.ecrire(prive, "francetravail", J2 - timedelta(days=366), [{"a": 1}])
+    recent = photos.ecrire(prive, "francetravail", J2 - timedelta(days=364), [{"a": 1}])
+    cfg = replace(Config(), dossier_photos=public, dossier_brut=prive)
+
+    assert collecte.collecter(cfg, ["francetravail"], J2)["francetravail"] > 0
+
+    lignes = photos.lire(photos.chemin(prive, "francetravail", J2))
+    assert len(lignes) == 3
+    assert lignes[0]["mots_cles"] == ["IA", "LLM"]
+    assert lignes[0]["offre"]["entreprise"] == {"nom": "EXEMPLE CONSEIL"}
+    # Le dossier public ne contient que des totaux, jamais le texte d'une offre
+    texte = photos.chemin(public, "francetravail", J2).read_bytes()
+    assert b"EXEMPLE CONSEIL" not in gzip.decompress(texte)
+    # 12 mois au plus
+    assert not vieux.exists() and recent.exists()

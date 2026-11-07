@@ -6,6 +6,8 @@ Première source : l'API « Offres d'emploi v2 » de France Travail. Chaque nuit
 
 **Règle d'or (accord France Travail du 06/11/2026, ticket INC2761243) :** l'accès est accordé pour l'usage déclaré seulement. Le dépôt étant public, Fraser ne publie **que des totaux** : les offres elles-mêmes ne sont jamais écrites sur disque. Avant tout changement (publier des offres, les conserver, les faire lire par une IA, plus d'utilisateurs...), il faut prévenir France Travail.
 
+Les offres complètes sont gardées à part, dans le dépôt privé `fraser-donnees` (dossier `data/brut` sur ta machine) : `francetravail/<AAAA-MM-JJ>.jsonl.gz`, une ligne par offre `{"jour", "mots_cles", "offre"}`, où `offre` est l'offre exactement telle que l'API la donne. Elles sont supprimées après 12 mois. Pour les lire en SQL : `SELECT offre.intitule FROM read_json('data/brut/francetravail/*.jsonl.gz')`.
+
 ## `ft_comptes`
 
 Granularité : une ligne par photo, par dimension et par valeur. Une offre trouvée par plusieurs mots-clés n'est comptée qu'une fois.

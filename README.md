@@ -50,6 +50,8 @@ Réglages dans `config/sources.json`. Le détail des colonnes et leurs pièges :
 
 L'API « Offres d'emploi » de France Travail n'est accessible que sur demande : l'accès a été accordé le 06/11/2026 pour un usage précis (ticket INC2761243). Fraser ne publie donc que des totaux, jamais les offres, et tout changement d'usage doit être signalé à France Travail avant. Pour la remettre en veille : `"actif": false` dans `config/sources.json`.
 
+Les offres complètes (tous les champs, pour les analyses futures) ne sont jamais dans ce dépôt : la collecte de nuit les range dans le dépôt **privé** `fraser-donnees`, 12 mois au plus, sans historique git. Il faut pour cela le secret GitHub `FRASER_DONNEES_TOKEN` (clé d'accès limitée à ce dépôt privé, droit « Contents : Read and write »). Sur ta machine, `git clone https://github.com/bessiereyann-a11y/fraser-donnees data/brut` te les rapatrie : `data/` est ignoré par git, rien ne repart dans le dépôt public.
+
 France Travail demande des identifiants (gratuits, sur francetravail.io) : `FRANCE_TRAVAIL_ID` et `FRANCE_TRAVAIL_SECRET`, dans `.env` sur ta machine et dans les secrets GitHub pour la collecte de nuit.
 
 ## Architecture

@@ -9,9 +9,9 @@ On fait donc une recherche par mot-clé, puis on retire les doublons (une offre 
 « IA » et par « machine learning » ne compte qu'une fois).
 
 Accord de France Travail (ticket INC2761243, 06/11/2026) : les offres ne sont ni publiées ni
-conservées. Le dépôt étant public, la photo ne garde que des totaux (`compter`) ; les offres
-elles-mêmes ne quittent jamais la mémoire de la collecte. Tout changement d'usage (publication,
-conservation, IA...) doit être signalé à France Travail AVANT d'être mis en œuvre.
+diffusées. Le dépôt étant public, sa photo ne garde que des totaux (`compter`). Les offres
+complètes (`brut`) vont seulement dans le dépôt privé de Yann, 12 mois au plus. Tout changement
+d'usage (publication, conservation, IA...) doit être signalé à France Travail AVANT.
 """
 
 import re
@@ -169,6 +169,22 @@ def normaliser(brut: dict[str, list[dict]], jour: date) -> list[dict]:
                 ],
                 "mots_cles": [mot],
             }
+    return list(offres.values())
+
+
+def brut(reponses: dict[str, list[dict]], jour: date) -> list[dict]:
+    """Les offres telles que l'API les donne, une fois chacune, avec les mots-clés qui l'ont
+    trouvée. Pour le dépôt privé seulement : elles contiennent entreprise, salaire, texte..."""
+    offres: dict[str, dict] = {}
+    for mot, resultats in reponses.items():
+        for o in resultats:
+            identifiant = o.get("id")
+            if not identifiant:
+                continue
+            ligne = offres.setdefault(
+                identifiant, {"jour": jour.isoformat(), "mots_cles": [], "offre": o}
+            )
+            ligne["mots_cles"].append(mot)
     return list(offres.values())
 
 
