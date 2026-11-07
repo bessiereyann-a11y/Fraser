@@ -1,7 +1,8 @@
 """L'écran emploi : les offres IA et data en France, sans aucune interface.
 
-Deux sources : France Travail (en veille tant que l'accès à l'API est fermé), et les offres
-publiées par les labos et start-up IA eux-mêmes (`recrutement`, config/recruteurs.csv).
+Deux sources : France Travail (seulement des totaux par métier, région, contrat..., voir
+ft_comptes), et les offres publiées par les labos et start-up IA eux-mêmes (`recrutement`,
+config/recruteurs.csv).
 """
 
 from dataclasses import dataclass
@@ -23,53 +24,46 @@ class Resume:
         return self.nb_offres_ia / self.total_offres
 
 
-# Source -> (vue des offres du dernier jour, table du total des offres)
-VUES = {
-    "francetravail": ("ft_dernier_jour", "ft_volume"),
-}
-
-
-def resume(con: duckdb.DuckDBPyConnection, source: str = "francetravail") -> Resume | None:
-    offres, volume = VUES[source]
+def resume(con: duckdb.DuckDBPyConnection) -> Resume | None:
+    """Le nombre d'offres IA et data de la dernière photo France Travail, et le total du jour."""
     ligne = con.execute(
-        f"""
-        SELECT o.jour, count(*), any_value(v.total_offres)
-        FROM {offres} o
-        LEFT JOIN {volume} v USING (jour)
-        GROUP BY o.jour
+        """
+        SELECT c.jour, c.nb_offres, v.total_offres
+        FROM ft_dernier_jour c
+        LEFT JOIN ft_volume v USING (jour)
+        WHERE c.dimension = 'tout'
         """
     ).fetchone()
     return Resume(*ligne) if ligne else None
 
 
-# Ce qu'on peut classer, pour chaque source : nom -> expression SQL sur la vue du dernier jour
-REPARTITIONS = {
-    "francetravail": {
-        "metier": "rome_libelle",
-        "region": "region",
-        "contrat": "type_contrat",
-        "experience": "experience_libelle",
-        "mot_cle": "unnest(mots_cles)",
-        "competence": "unnest(competences)",
-    },
-}
+# Ce qu'on peut classer : les dimensions de ft_comptes, plus les régions
+REPARTITIONS = (
+    "metier",
+    "appellation",
+    "region",
+    "departement",
+    "contrat",
+    "experience",
+    "secteur",
+    "alternance",
+    "competence",
+    "mot_cle",
+)
 
 
-def repartition(
-    con: duckdb.DuckDBPyConnection, par: str, n: int = 10, source: str = "francetravail"
-) -> list[tuple]:
-    """Les valeurs les plus fréquentes d'une colonne : [(valeur, nombre d'offres), ...]."""
-    expression = REPARTITIONS[source][par]
+def repartition(con: duckdb.DuckDBPyConnection, par: str, n: int = 10) -> list[tuple]:
+    """Les valeurs les plus fréquentes d'une dimension : [(valeur, nombre d'offres), ...]."""
+    if par not in REPARTITIONS:
+        raise ValueError(f"dimension inconnue : {par}")
     return con.execute(
-        f"""
-        SELECT valeur, count(DISTINCT offre_id) AS nb
-        FROM (SELECT offre_id, {expression} AS valeur FROM {VUES[source][0]})
-        WHERE valeur IS NOT NULL
-        GROUP BY valeur
-        ORDER BY nb DESC, valeur
+        """
+        SELECT valeur, nb_offres FROM ft_dernier_jour
+        WHERE dimension = ?
+        ORDER BY nb_offres DESC, valeur
         LIMIT ?
         """,
-        [n],
+        [par, n],
     ).fetchall()
 
 

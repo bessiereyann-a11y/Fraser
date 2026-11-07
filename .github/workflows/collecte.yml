@@ -20,8 +20,19 @@ jobs:
   collecte:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Clé d'accès au dépôt privé des offres France Travail complètes (vide = on ne les garde pas)
+      FRASER_DONNEES_TOKEN: ${{ secrets.FRASER_DONNEES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      # Les offres complètes vont dans un dépôt PRIVÉ, rangé dans data/ (ignoré par ce dépôt public)
+      - name: Dépôt privé des offres complètes
+        if: env.FRASER_DONNEES_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/fraser-donnees
+          token: ${{ secrets.FRASER_DONNEES_TOKEN }}
+          path: data/brut
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen
       - name: Photo du jour
@@ -48,3 +59,19 @@ jobs:
             git commit -m "Photo du $(date -u +%F)"
             git push
           fi
+      - name: Enregistrer les offres complètes dans le dépôt privé
+        if: always() && env.FRASER_DONNEES_TOKEN != ''
+        working-directory: data/brut
+        run: |
+          git config user.name "fraser-collecte"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Aucune nouvelle offre."
+            exit 0
+          fi
+          # Un seul commit, sans historique : une offre supprimée après 12 mois disparaît vraiment
+          branche=$(git rev-parse --abbrev-ref HEAD)
+          git checkout --orphan nouvelle
+          git commit -q -m "Offres jusqu'au $(date -u +%F)"
+          git push --force origin "HEAD:$branche"

@@ -8,7 +8,7 @@ ils sont l'historique que les API ne fournissent pas.
 
 import gzip
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 
@@ -33,3 +33,12 @@ def lire(fichier: Path) -> list[dict]:
 
 def jours_disponibles(dossier: Path, source: str) -> list[str]:
     return sorted(f.name.removesuffix(".jsonl.gz") for f in (dossier / source).glob("*.jsonl.gz"))
+
+
+def purger(dossier: Path, source: str, jour: date, garder_jours: int) -> list[Path]:
+    """Supprime les photos de plus de `garder_jours` jours ; renvoie les fichiers supprimés."""
+    limite = (jour - timedelta(days=garder_jours)).isoformat()
+    anciens = [f for f in (dossier / source).glob("*.jsonl.gz") if f.name[:10] < limite]
+    for f in anciens:
+        f.unlink()
+    return anciens

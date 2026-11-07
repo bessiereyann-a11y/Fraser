@@ -46,6 +46,11 @@ class Config:
     dossier_photos: Path = field(
         default_factory=lambda: Path(os.environ.get("FRASER_PHOTOS", RACINE / "donnees" / "photos"))
     )
+    # Offres France Travail complètes : JAMAIS dans le dépôt public (data/ est ignoré par git).
+    # La nuit, ce dossier est le dépôt privé « fraser-donnees » (voir collecte.yml).
+    dossier_brut: Path = field(
+        default_factory=lambda: Path(os.environ.get("FRASER_BRUT", RACINE / "data" / "brut"))
+    )
     # Récaps du lundi (fraser semaine --ecrire), versionnés dans git
     dossier_rapports: Path = field(
         default_factory=lambda: Path(os.environ.get("FRASER_RAPPORTS", RACINE / "rapports"))

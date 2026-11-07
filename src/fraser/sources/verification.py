@@ -62,4 +62,5 @@ def _verifier_france_travail() -> str:
             message += " (l'identifiant ne commence pas par PAR_ : codes inversés ?)"
         return message
     except Exception as erreur:  # noqa: BLE001
-        return type(erreur).__name__
+        # Le message aide à comprendre (il ne contient jamais l'identifiant ni la clé)
+        return f"{type(erreur).__name__}: {str(erreur)[:300]}"

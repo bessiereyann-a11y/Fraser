@@ -37,6 +37,8 @@ SOURCES = (
 VIDE_POSSIBLE = {"arxiv", "openalex", "hf_papiers"}
 # Une source dont la section de config/sources.json porte "actif": false n'est pas photographiée
 EN_VEILLE = "en veille"
+# Offres France Travail complètes : 12 mois au plus (engagement pris auprès de France Travail)
+CONSERVATION_BRUT_JOURS = 365
 # Passage de rattrapage (--manquantes) : une source déjà photographiée aujourd'hui n'est pas refaite
 DEJA_FAITE = "déjà faite"
 
@@ -109,7 +111,10 @@ def _photo_francetravail(cfg: Config, jour: date) -> list[dict]:
     brut = francetravail.recuperer(
         cfg.france_travail_id, cfg.france_travail_secret, r["mots_cles"], r["publiee_depuis_jours"]
     )
-    return francetravail.normaliser(brut, jour)
+    # Les offres complètes vont dans le dossier privé ; le dépôt public ne reçoit que des totaux
+    photos.ecrire(cfg.dossier_brut, "francetravail", jour, francetravail.brut(brut, jour))
+    photos.purger(cfg.dossier_brut, "francetravail", jour, CONSERVATION_BRUT_JOURS)
+    return francetravail.compter(francetravail.normaliser(brut, jour), jour)
 
 
 def _photo_francetravail_total(cfg: Config, jour: date) -> list[dict]:
