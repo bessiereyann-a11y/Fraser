@@ -15,7 +15,7 @@
   },
   "lmarena": {
     "jeu": "lmarena-ai/leaderboard-dataset",
-    "config": "text",
+    "config": "text_style_control",
     "partie": "latest",
     "categorie_principale": "overall"
   },
