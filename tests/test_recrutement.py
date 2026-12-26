@@ -56,6 +56,38 @@ def test_workable():
     assert h["competences"] == []
 
 
+TEAMTAILOR = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Spendesk</title>
+    <item>
+      <title>Senior Data Analyst</title>
+      <description>&lt;p&gt;You know &lt;b&gt;SQL&lt;/b&gt; and Python.&lt;/p&gt;</description>
+      <pubDate>Tue, 28 Oct 2026 10:00:00 +0100</pubDate>
+      <link>https://career.spendesk.com/jobs/123-senior-data-analyst</link>
+      <remoteStatus>hybrid</remoteStatus>
+      <guid>abc-123</guid>
+      <tt:locations>
+        <tt:location><tt:city>Paris</tt:city><tt:country>France</tt:country></tt:location>
+        <tt:location><tt:city>London</tt:city><tt:country>United Kingdom</tt:country></tt:location>
+      </tt:locations>
+      <tt:department>Data</tt:department>
+    </item>
+  </channel>
+</rss>"""
+
+
+def test_teamtailor_flux_rss():
+    reponses = {"Spendesk": ({"ats": "teamtailor", "pays": "FR"}, TEAMTAILOR)}
+    (s,) = recrutement.normaliser(reponses, COMPETENCES, J2)
+    assert (s["offre_id"], s["equipe"], s["teletravail"]) == ("abc-123", "Data", "hybrid")
+    assert s["lieu"] == "Paris, France / London, United Kingdom"
+    assert s["en_france"] is True
+    assert s["publie_le"] == "2026-10-28T10:00:00+01:00"
+    assert s["competences"] == ["Python", "SQL"]
+    assert set(s) == set(_lignes()["Anthropic"])  # même forme que les autres outils
+
+
 def test_une_entreprise_injoignable_ne_bloque_pas_les_autres(monkeypatch):
     def repondre(requete: httpx.Request) -> httpx.Response:
         if "greenhouse" in requete.url.host:
